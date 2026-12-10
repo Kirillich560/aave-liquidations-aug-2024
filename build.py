@@ -3,6 +3,7 @@
 import json
 import re
 import sqlite3
+from bisect import bisect_right
 from collections import defaultdict
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
@@ -36,21 +37,22 @@ def price_index(pages):
             for point in coin["prices"]:
                 if point["price"] > 0:
                     prices[token][point["timestamp"]] = Decimal(point["price"])
-    return metadata, prices
+    order = {token: sorted(observations) for token, observations in prices.items()}
+    return metadata, prices, order
 
 
-def usd_at_hour(token, raw, stamp, metadata, prices):
-    hour = stamp // 3600 * 3600
-    available = prices.get(token, {})
-    if token not in metadata or not available:
+def usd_at_event(token, raw, stamp, metadata, prices, order):
+    observed_at = order.get(token, ())
+    index = bisect_right(observed_at, stamp) - 1
+    if token not in metadata or index < 0:
         return None
-    nearest = min(available, key=lambda t: (abs(t - hour), t))
-    if abs(nearest - hour) > 3600:
+    last = observed_at[index]
+    if stamp - last > 7200:
         return None
-    return (Decimal(raw).scaleb(-metadata[token][1]) * available[nearest]).quantize(Decimal("0.01"))
+    return (Decimal(raw).scaleb(-metadata[token][1]) * prices[token][last]).quantize(Decimal("0.01"))
 
 
-def decode(logs, metadata, prices):
+def decode(logs, metadata, prices, order):
     seen = set()
     result = []
     for log in logs:
@@ -71,8 +73,8 @@ def decode(logs, metadata, prices):
             "time": stamp, "tx": tx, "log": index, "borrower": borrower,
             "collateral": collateral, "debt": debt,
             "debt_raw": str(debt_raw), "collateral_raw": str(collateral_raw),
-            "debt_usd": usd_at_hour(debt, debt_raw, stamp, metadata, prices),
-            "collateral_usd": usd_at_hour(collateral, collateral_raw, stamp, metadata, prices),
+            "debt_usd": usd_at_event(debt, debt_raw, stamp, metadata, prices, order),
+            "collateral_usd": usd_at_event(collateral, collateral_raw, stamp, metadata, prices, order),
         })
     return sorted(result, key=lambda r: (r["time"], r["log"]))
 
@@ -180,8 +182,8 @@ def write_report(result):
 
 
 if __name__ == "__main__":
-    metadata, prices = price_index(load("price-pages.json"))
-    events = decode(load("events.json"), metadata, prices)
+    metadata, prices, order = price_index(load("price-pages.json"))
+    events = decode(load("events.json"), metadata, prices, order)
     report = report_for(events, metadata)
     verify_sql(events, report)
     write_report(report)

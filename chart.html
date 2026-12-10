@@ -2,14 +2,14 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aave liquidations, day by day</title>
+<title>Debt repaid on Aave V3</title>
 <style>
-  :root{color-scheme:light;--paper:#fbfaf7;--ink:#142a30;--muted:#51646a;--line:#dedfda;--accent:#b74724;--point:#66838a}
-  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
-  main{max-width:1180px;margin:auto;padding:clamp(22px,6vw,64px) clamp(18px,5vw,56px)}
-  h1{font-size:clamp(28px,5.2vw,60px);letter-spacing:-.043em;line-height:1.04;margin:0 0 15px}
-  .labels{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
-  .labels time{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+  :root{color-scheme:light;--paper:#f4f3ee;--ink:#202825;--muted:#525e58;--line:#d4d8cf;--accent:#a63829;--point:#455d52}
+  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Arial,sans-serif}
+  main{max-width:1180px;margin:auto;padding:clamp(22px,6vw,54px) clamp(18px,5vw,56px)}
+  h1{font:400 clamp(36px,6.1vw,66px)/1.07 Georgia,serif;letter-spacing:-.035em;margin:19px 0 14px}
+  .labels{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;border-top:2px solid var(--ink);padding-top:12px}
+  .labels,.units{font:.77rem/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.055em;color:var(--muted)}
   canvas{display:block;width:100%;height:clamp(280px,52vw,490px);touch-action:pan-y}
   .selected{display:flex;flex-flow:row wrap;gap:.45em 1.4em;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums;margin:6px 0 19px}
   .selected strong{color:var(--ink)}.selected output{font-weight:600;color:var(--accent)}
@@ -24,13 +24,14 @@
   a{color:var(--accent);text-underline-offset:2px}.scroll{overflow-x:auto}a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 </style>
 <main>
-  <h1>Aave liquidations, day by day</h1>
-  <div class="labels"><span>Debt repaid · USD, log scale</span><time datetime="2024-08-05">8 Jul – 5 Aug 2024 / UTC</time></div>
-  <canvas id="daily" role="img" aria-label="Daily debt repaid in Aave V3 Ethereum Core, July 8 through August 5, 2024. The August 5 amount is $223.2 million. The previous 28 days total $22.3 million."></canvas>
+  <div class="labels"><span>Ethereum Core</span><span>8 Jul – 5 Aug 2024 / UTC</span></div>
+  <h1>Debt repaid on Aave V3</h1>
+  <div class="units">USD · log scale</div>
+  <canvas id="daily" role="img" aria-label="Daily debt repaid in Aave V3 Ethereum Core from July 8 through August 5, 2024. Use the date slider to read individual values."></canvas>
   <div class="selected" id="selected" aria-live="polite"></div>
   <label class="date-control">Inspect a day <input type="range" id="day-slider" min="0" max="28" value="28" step="1"></label>
   <details>
-    <summary>August 5 transaction drilldown</summary>
+    <summary>August 5 by hour</summary>
     <div class="choices">
       <label>Hour (UTC) <select id="hour"></select></label>
       <label>Rank by <select id="metric"><option value="debt">Debt repaid</option><option value="collateral">Collateral seized</option></select></label>
@@ -44,16 +45,16 @@ const data = {
   "focus": {
     "events": 1830,
     "borrowers": 1152,
-    "debt_usd": 223190966.96,
-    "collateral_usd": 248177671.05,
+    "debt_usd": 223194852.79,
+    "collateral_usd": 248561587.02,
     "debt_priced": 1830,
     "collateral_priced": 1830
   },
   "before": {
     "events": 413,
     "borrowers": 306,
-    "debt_usd": 22303451.04,
-    "collateral_usd": 23926915.98,
+    "debt_usd": 22303455.76,
+    "collateral_usd": 23981836.46,
     "debt_priced": 413,
     "collateral_priced": 413
   },
@@ -61,24 +62,24 @@ const data = {
   "through_19_utc": {
     "events": 1779,
     "borrowers": 1111,
-    "debt_usd": 223184990.31,
-    "collateral_usd": 248171431.17,
+    "debt_usd": 223188876.14,
+    "collateral_usd": 248555347.14,
     "debt_priced": 1779,
     "collateral_priced": 1779
   },
   "first_four_hours": {
     "events": 1270,
     "borrowers": 825,
-    "debt_usd": 188999471.74,
-    "collateral_usd": 210514265.69,
+    "debt_usd": 189003314.55,
+    "collateral_usd": 210898175.0,
     "debt_priced": 1270,
     "collateral_priced": 1270
   },
   "weth_collateral": {
     "events": 1055,
     "borrowers": 704,
-    "debt_usd": 131126676.37,
-    "collateral_usd": 146173305.53,
+    "debt_usd": 131127550.58,
+    "collateral_usd": 146202646.02,
     "debt_priced": 1055,
     "collateral_priced": 1055
   },
@@ -87,8 +88,8 @@ const data = {
       "date": "2024-07-08",
       "events": 9,
       "borrowers": 8,
-      "debt_usd": 1949179.42,
-      "collateral_usd": 2073669.29,
+      "debt_usd": 1949180.09,
+      "collateral_usd": 2073671.67,
       "debt_priced": 9,
       "collateral_priced": 9
     },
@@ -222,7 +223,7 @@ const data = {
       "date": "2024-07-23",
       "events": 3,
       "borrowers": 3,
-      "debt_usd": 8339.59,
+      "debt_usd": 8338.53,
       "collateral_usd": 8695.65,
       "debt_priced": 3,
       "collateral_priced": 3
@@ -312,8 +313,8 @@ const data = {
       "date": "2024-08-02",
       "events": 30,
       "borrowers": 28,
-      "debt_usd": 2474471.66,
-      "collateral_usd": 2641288.44,
+      "debt_usd": 2474476.74,
+      "collateral_usd": 2696206.76,
       "debt_priced": 30,
       "collateral_priced": 30
     },
@@ -321,8 +322,8 @@ const data = {
       "date": "2024-08-03",
       "events": 48,
       "borrowers": 45,
-      "debt_usd": 2355825.56,
-      "collateral_usd": 2492492.66,
+      "debt_usd": 2355825.59,
+      "collateral_usd": 2492492.44,
       "debt_priced": 48,
       "collateral_priced": 48
     },
@@ -339,8 +340,8 @@ const data = {
       "date": "2024-08-05",
       "events": 1830,
       "borrowers": 1152,
-      "debt_usd": 223190966.96,
-      "collateral_usd": 248177671.05,
+      "debt_usd": 223194852.79,
+      "collateral_usd": 248561587.02,
       "debt_priced": 1830,
       "collateral_priced": 1830
     }
@@ -495,8 +496,8 @@ const data = {
       "hour": 1,
       "events": 531,
       "borrowers": 375,
-      "debt_usd": 134222627.35,
-      "collateral_usd": 151515860.93,
+      "debt_usd": 134222640.15,
+      "collateral_usd": 151516368.33,
       "debt_priced": 531,
       "collateral_priced": 531,
       "reference_usd": 0.0,
@@ -640,8 +641,8 @@ const data = {
       "hour": 2,
       "events": 426,
       "borrowers": 377,
-      "debt_usd": 36330818.28,
-      "collateral_usd": 38759048.11,
+      "debt_usd": 36334674.5,
+      "collateral_usd": 39142436.41,
       "debt_priced": 426,
       "collateral_priced": 426,
       "reference_usd": 0.0,
@@ -669,8 +670,8 @@ const data = {
           "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
           "debt_raw": "1909941478374",
           "collateral_raw": "738928501172307555109",
-          "debt_usd": 1905069.22,
-          "collateral_usd": 1969665.64,
+          "debt_usd": 1906874.11,
+          "collateral_usd": 2241813.01,
           "pair": "wstETH / USDC"
         },
         {
@@ -736,8 +737,8 @@ const data = {
           "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
           "debt_raw": "1909941478374",
           "collateral_raw": "738928501172307555109",
-          "debt_usd": 1905069.22,
-          "collateral_usd": 1969665.64,
+          "debt_usd": 1906874.11,
+          "collateral_usd": 2241813.01,
           "pair": "wstETH / USDC"
         },
         {
@@ -785,8 +786,8 @@ const data = {
       "hour": 3,
       "events": 117,
       "borrowers": 107,
-      "debt_usd": 203098.32,
-      "collateral_usd": 214810.89,
+      "debt_usd": 203072.11,
+      "collateral_usd": 214824.5,
       "debt_priced": 117,
       "collateral_priced": 117,
       "reference_usd": 0.0,
@@ -1603,8 +1604,8 @@ const data = {
       "hour": 9,
       "events": 33,
       "borrowers": 33,
-      "debt_usd": 18755.52,
-      "collateral_usd": 19872.06,
+      "debt_usd": 18754.38,
+      "collateral_usd": 19878.72,
       "debt_priced": 33,
       "collateral_priced": 33,
       "reference_usd": 0.0,
@@ -2183,7 +2184,7 @@ const data = {
       "hour": 13,
       "events": 15,
       "borrowers": 15,
-      "debt_usd": 161099.27,
+      "debt_usd": 161143.43,
       "collateral_usd": 173349.91,
       "debt_priced": 15,
       "collateral_priced": 15,
@@ -2212,7 +2213,7 @@ const data = {
           "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
           "debt_raw": "20338504177",
           "collateral_raw": "42719653",
-          "debt_usd": 20292.66,
+          "debt_usd": 20336.82,
           "collateral_usd": 21337.2,
           "pair": "WBTC / USDC"
         },
@@ -2279,7 +2280,7 @@ const data = {
           "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
           "debt_raw": "20338504177",
           "collateral_raw": "42719653",
-          "debt_usd": 20292.66,
+          "debt_usd": 20336.82,
           "collateral_usd": 21337.2,
           "pair": "WBTC / USDC"
         },
@@ -3306,8 +3307,8 @@ const data = {
       "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
       "events": 456,
       "borrowers": 324,
-      "debt_usd": 49187993.72,
-      "collateral_usd": 55385289.37,
+      "debt_usd": 49188146.22,
+      "collateral_usd": 55399272.19,
       "debt_priced": 456,
       "collateral_priced": 456,
       "label": "WETH / USDC"
@@ -3316,8 +3317,8 @@ const data = {
       "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
       "events": 424,
       "borrowers": 343,
-      "debt_usd": 44882378.96,
-      "collateral_usd": 49894066.74,
+      "debt_usd": 44882384.84,
+      "collateral_usd": 49898328.6,
       "debt_priced": 424,
       "collateral_priced": 424,
       "label": "WETH / USDT"
@@ -3326,8 +3327,8 @@ const data = {
       "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
       "events": 104,
       "borrowers": 58,
-      "debt_usd": 27069524.99,
-      "collateral_usd": 30131571.33,
+      "debt_usd": 27070609.43,
+      "collateral_usd": 30211147.14,
       "debt_priced": 104,
       "collateral_priced": 104,
       "label": "wstETH / USDT"
@@ -3336,8 +3337,8 @@ const data = {
       "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
       "events": 92,
       "borrowers": 46,
-      "debt_usd": 26848242.35,
-      "collateral_usd": 30269723.54,
+      "debt_usd": 26850059.01,
+      "collateral_usd": 30541870.91,
       "debt_priced": 92,
       "collateral_priced": 92,
       "label": "wstETH / USDC"
@@ -3366,8 +3367,8 @@ const data = {
       "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
       "events": 96,
       "borrowers": 91,
-      "debt_usd": 10253145.23,
-      "collateral_usd": 11193663.45,
+      "debt_usd": 10253185.58,
+      "collateral_usd": 11194413.74,
       "debt_priced": 96,
       "collateral_priced": 96,
       "label": "WBTC / USDT"
@@ -3376,8 +3377,8 @@ const data = {
       "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
       "events": 85,
       "borrowers": 82,
-      "debt_usd": 6677805.51,
-      "collateral_usd": 7227944.07,
+      "debt_usd": 6677861.48,
+      "collateral_usd": 7228395.09,
       "debt_priced": 85,
       "collateral_priced": 85,
       "label": "WBTC / USDC"
@@ -3436,8 +3437,8 @@ const data = {
       "group": "0x514910771af9ca656af840dff83e8264ecf986ca / 0xdac17f958d2ee523a2206206994597c13d831ec7",
       "events": 68,
       "borrowers": 63,
-      "debt_usd": 1720481.08,
-      "collateral_usd": 1935538.76,
+      "debt_usd": 1720464.49,
+      "collateral_usd": 1936285.21,
       "debt_priced": 68,
       "collateral_priced": 68,
       "label": "LINK / USDT"
@@ -3456,8 +3457,8 @@ const data = {
       "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
       "events": 51,
       "borrowers": 42,
-      "debt_usd": 1326810.85,
-      "collateral_usd": 1445434.99,
+      "debt_usd": 1327109.96,
+      "collateral_usd": 1456095.33,
       "debt_priced": 51,
       "collateral_priced": 51,
       "label": "WETH / GHO"
@@ -3637,7 +3638,7 @@ const data = {
       "events": 19,
       "borrowers": 17,
       "debt_usd": 240156.63,
-      "collateral_usd": 264159.33,
+      "collateral_usd": 264661.82,
       "debt_priced": 19,
       "collateral_priced": 19,
       "label": "LINK / DAI"
@@ -3686,8 +3687,8 @@ const data = {
       "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
       "events": 16,
       "borrowers": 13,
-      "debt_usd": 85586.51,
-      "collateral_usd": 89437.9,
+      "debt_usd": 86003.23,
+      "collateral_usd": 89873.37,
       "debt_priced": 16,
       "collateral_priced": 16,
       "label": "WETH / WETH"
@@ -3716,8 +3717,8 @@ const data = {
       "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
       "events": 2,
       "borrowers": 2,
-      "debt_usd": 49336.99,
-      "collateral_usd": 52108.08,
+      "debt_usd": 49367.78,
+      "collateral_usd": 52510.13,
       "debt_priced": 2,
       "collateral_priced": 2,
       "label": "WBTC / USDe"
@@ -4085,8 +4086,8 @@ const data = {
       "group": "0x790c9422839fd93a3a4e31e531f96cc87f397c00",
       "events": 20,
       "borrowers": 1,
-      "debt_usd": 10331979.29,
-      "collateral_usd": 11425082.08,
+      "debt_usd": 10333784.18,
+      "collateral_usd": 11697229.45,
       "debt_priced": 20,
       "collateral_priced": 20
     },
@@ -4121,8 +4122,8 @@ const data = {
       "group": "0x940df59ba33f3387deff3c2400fecf1286fcce4c",
       "events": 20,
       "borrowers": 1,
-      "debt_usd": 7385781.1,
-      "collateral_usd": 8311298.94,
+      "debt_usd": 7385969.79,
+      "collateral_usd": 8325144.5,
       "debt_priced": 20,
       "collateral_priced": 20
     },
@@ -4139,8 +4140,8 @@ const data = {
       "group": "0xab92fca834aac2afe16cf6a2fc60cc7a864a77a5",
       "events": 18,
       "borrowers": 1,
-      "debt_usd": 5022810.2,
-      "collateral_usd": 5517975.82,
+      "debt_usd": 5023501.28,
+      "collateral_usd": 5568686.9,
       "debt_priced": 18,
       "collateral_priced": 18
     },
@@ -4174,7 +4175,9 @@ const dayFormat = new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",t
 const shortMoney = value => "$" + (value / 1000000).toFixed(1) + "M";
 const amount = value => value === null ? "Price unavailable" : dollars.format(value);
 const shortHour = hour => String(hour).padStart(2,"0") + ":00";
-const paper="#fbfaf7", ink="#142a30", muted="#51646a", grid="#dedfda", point="#66838a", accent="#b74724";
+const styles = getComputedStyle(document.documentElement);
+const [paper, ink, muted, grid, point, accent] = ["paper","ink","muted","line","point","accent"]
+  .map(name => styles.getPropertyValue("--" + name).trim());
 let active = data.days.length - 1;
 let bounds;
 
@@ -4186,7 +4189,7 @@ function draw() {
   context.setTransform(ratio,0,0,ratio,0,0);
   context.fillStyle = paper;
   context.fillRect(0,0,width,height);
-  const left = width < 500 ? 47 : 66, right = width-15, top = 43, low = height-78, zero = height-55;
+  const left = width < 500 ? 43 : 65, right = width-16, top = 46, low = height-69, zero = height-48;
   const denom = Math.log10(300000000);
   const x = i => left + i * (right-left) / (data.days.length-1);
   const y = value => low - Math.log10(Math.max(1,value)) * (low-top) / denom;
@@ -4199,10 +4202,10 @@ function draw() {
     context.lineTo(x2,y2);
     context.stroke();
   }
-  function label(value,px,py,{align="left",color=ink,bold=false,size=13}={}) {
+  function label(value,px,py,{align="left",color=ink,size=13,family="Consolas, monospace"}={}) {
     context.textAlign=align;
     context.textBaseline="middle";
-    context.font=(bold?"600 ":"") + size + "px Segoe UI, Arial, sans-serif";
+    context.font=size + "px " + family;
     context.fillStyle=color;
     context.fillText(value,px,py);
   }
@@ -4212,19 +4215,16 @@ function draw() {
     context.arc(cx,cy,r,0,Math.PI*2);
     context.fill();
   }
-  for (const [value,name] of [[100,"$100"],[10000,"$10K"],[1000000,"$1M"],[100000000,"$100M"]]) {
+  for (const [value,name] of [[100,"$100"],[10000,"$10k"],[1000000,"$1m"],[100000000,"$100m"]]) {
     line(grid,left,y(value),right,y(value));
     label(name,left-8,y(value),{align:"right",color:muted,size:width < 500 ? 10 : 12});
   }
-  const prior = data.before.debt_usd;
-  line(point,left,y(prior),x(data.days.length-2),y(prior));
-  label(shortMoney(prior) + " in the prior 28 days",left+3,y(prior)-13,{bold:true,size:width < 500 ? 10 : 13});
   line(grid,left,zero,right,zero);
-  label("No events",left-8,zero,{align:"right",color:muted,size:width < 500 ? 8 : 10});
+  label("0",left-8,zero,{align:"right",color:muted,size:width < 500 ? 10 : 12});
   for (const [i,day] of data.days.entries()) {
     const color=i===data.days.length-1?accent:point;
     const px=x(i), py=day.debt_usd?y(day.debt_usd):zero;
-    if(day.debt_usd) line(i===active?color:grid,px,low,px,py,i===active?2:1);
+    if(day.debt_usd) line(i===active || i===data.days.length-1 ? color : grid,px,low,px,py,i===active?2:1);
     dot(px,py,i===active?5.5:day.debt_usd?3.5:2,color);
     if (i===active) {
       context.strokeStyle=color;
@@ -4233,10 +4233,13 @@ function draw() {
       context.stroke();
     }
   }
-  const finalDay=data.days.at(-1);
-  label(shortMoney(finalDay.debt_usd),right-13,y(finalDay.debt_usd)-3,{align:"right",color:accent,bold:true,size:width < 500 ? 17 : 23});
+  const finalDay=data.days.at(-1), previous=data.days.at(-2);
+  const previousX=x(data.days.length-2), previousY=y(previous.debt_usd);
+  line(point,previousX-6,previousY-2,previousX-22,previousY-13);
+  label("4 AUG  " + shortMoney(previous.debt_usd),previousX-26,previousY-13,{align:"right",size:width < 500 ? 11 : 13});
+  label(shortMoney(finalDay.debt_usd),right-15,y(finalDay.debt_usd)-11,{align:"right",color:accent,size:width < 500 ? 21 : 30,family:"Georgia, serif"});
   const ticks=width<620?[0,14,28]:[0,7,14,21,28];
-  for (const i of ticks) label(dayFormat.format(new Date(data.days[i].date)),x(i),height-27,{align:i===0?"left":i===28?"right":"center",color:i===28?accent:muted,bold:i===28,size:12});
+  for (const i of ticks) label(dayFormat.format(new Date(data.days[i].date)).toUpperCase(),x(i),height-24,{align:i===0?"left":i===28?"right":"center",color:i===28?accent:muted,size:12});
 }
 
 function selectDay(index) {
@@ -4264,8 +4267,9 @@ for (const h of data.hours) {
 hour.value=String(data.hours.reduce((a,b)=>a.debt_usd>b.debt_usd?a:b).hour);
 function displayTransactions() {
   const h=data.hours[Number(hour.value)], isDebt=metric.value==="debt", key=metric.value+"_usd";
+  const share = (100 * h[key] / data.focus[key]).toFixed(1);
   document.getElementById("measure").textContent=isDebt?"Debt repaid":"Collateral seized";
-  document.getElementById("hour-total").textContent=amount(h[key])+" across "+counts.format(h.events)+" events";
+  document.getElementById("hour-total").textContent=amount(h[key])+" · "+share+"% of the day · "+counts.format(h.events)+" events";
   const rows=document.getElementById("events");
   rows.replaceChildren();
   for(const event of isDebt?h.top:h.top_collateral) {
