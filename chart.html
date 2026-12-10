@@ -4,12 +4,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Debt repaid on Aave V3</title>
 <style>
-  :root{color-scheme:light;--paper:#f4f3ee;--ink:#202825;--muted:#525e58;--line:#d4d8cf;--accent:#a63829;--point:#455d52}
+  :root{color-scheme:light;--paper:#f7f6f2;--ink:#182132;--muted:#4d5663;--line:#d1d5dc;--accent:#b43124;--point:#475e7d}
   *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Arial,sans-serif}
   main{max-width:1180px;margin:auto;padding:clamp(22px,6vw,54px) clamp(18px,5vw,56px)}
-  h1{font:400 clamp(36px,6.1vw,66px)/1.07 Georgia,serif;letter-spacing:-.035em;margin:19px 0 14px}
-  .labels{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;border-top:2px solid var(--ink);padding-top:12px}
-  .labels,.units{font:.77rem/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.055em;color:var(--muted)}
+  h1{font:900 clamp(34px,6.3vw,68px)/1.04 "Arial Black",Arial,sans-serif;letter-spacing:-.055em;margin:0 0 19px}
+  figure{margin:0 0 24px}
+  .units,figcaption{font-size:.875rem;color:var(--muted)}
+  figcaption{padding-left:65px}
+  @media(max-width:550px){figcaption{padding-left:43px}}
   canvas{display:block;width:100%;height:clamp(280px,52vw,490px);touch-action:pan-y}
   .selected{display:flex;flex-flow:row wrap;gap:.45em 1.4em;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums;margin:6px 0 19px}
   .selected strong{color:var(--ink)}.selected output{font-weight:600;color:var(--accent)}
@@ -24,10 +26,12 @@
   a{color:var(--accent);text-underline-offset:2px}.scroll{overflow-x:auto}a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 </style>
 <main>
-  <div class="labels"><span>Ethereum Core</span><span>8 Jul – 5 Aug 2024 / UTC</span></div>
   <h1>Debt repaid on Aave V3</h1>
-  <div class="units">USD · log scale</div>
-  <canvas id="daily" role="img" aria-label="Daily debt repaid in Aave V3 Ethereum Core from July 8 through August 5, 2024. Use the date slider to read individual values."></canvas>
+  <figure>
+    <div class="units">USD (log scale)</div>
+    <canvas id="daily" role="img" aria-label="Daily debt repaid on Aave V3. Use the date slider to read individual values."></canvas>
+    <figcaption>8 July – 5 August 2024, UTC</figcaption>
+  </figure>
   <div class="selected" id="selected" aria-live="polite"></div>
   <label class="date-control">Inspect a day <input type="range" id="day-slider" min="0" max="28" value="28" step="1"></label>
   <details>
@@ -4189,7 +4193,7 @@ function draw() {
   context.setTransform(ratio,0,0,ratio,0,0);
   context.fillStyle = paper;
   context.fillRect(0,0,width,height);
-  const left = width < 500 ? 43 : 65, right = width-16, top = 46, low = height-69, zero = height-48;
+  const left = width < 500 ? 43 : 65, right = width-16, top = 43, low = height-67, zero = height-45;
   const denom = Math.log10(300000000);
   const x = i => left + i * (right-left) / (data.days.length-1);
   const y = value => low - Math.log10(Math.max(1,value)) * (low-top) / denom;
@@ -4202,10 +4206,10 @@ function draw() {
     context.lineTo(x2,y2);
     context.stroke();
   }
-  function label(value,px,py,{align="left",color=ink,size=13,family="Consolas, monospace"}={}) {
+  function label(value,px,py,{align="left",color=ink,size=13,weight=400}={}) {
     context.textAlign=align;
     context.textBaseline="middle";
-    context.font=size + "px " + family;
+    context.font=weight + " " + size + "px Arial, sans-serif";
     context.fillStyle=color;
     context.fillText(value,px,py);
   }
@@ -4215,7 +4219,7 @@ function draw() {
     context.arc(cx,cy,r,0,Math.PI*2);
     context.fill();
   }
-  for (const [value,name] of [[100,"$100"],[10000,"$10k"],[1000000,"$1m"],[100000000,"$100m"]]) {
+  for (const [value,name] of [[100,"$100"],[10000,"$10K"],[1000000,"$1M"],[100000000,"$100M"]]) {
     line(grid,left,y(value),right,y(value));
     label(name,left-8,y(value),{align:"right",color:muted,size:width < 500 ? 10 : 12});
   }
@@ -4235,11 +4239,12 @@ function draw() {
   }
   const finalDay=data.days.at(-1), previous=data.days.at(-2);
   const previousX=x(data.days.length-2), previousY=y(previous.debt_usd);
-  line(point,previousX-6,previousY-2,previousX-22,previousY-13);
-  label("4 AUG  " + shortMoney(previous.debt_usd),previousX-26,previousY-13,{align:"right",size:width < 500 ? 11 : 13});
-  label(shortMoney(finalDay.debt_usd),right-15,y(finalDay.debt_usd)-11,{align:"right",color:accent,size:width < 500 ? 21 : 30,family:"Georgia, serif"});
+  line(point,previousX-5,previousY+3,previousX-21,previousY+12);
+  line(point,previousX-21,previousY+12,previousX-30,previousY+12);
+  label("4 Aug   " + shortMoney(previous.debt_usd),previousX-35,previousY+12,{align:"right",size:width < 500 ? 11 : 14,weight:700});
+  label(shortMoney(finalDay.debt_usd),right-16,y(finalDay.debt_usd)-8,{align:"right",color:accent,size:width < 500 ? 22 : 32,weight:700});
   const ticks=width<620?[0,14,28]:[0,7,14,21,28];
-  for (const i of ticks) label(dayFormat.format(new Date(data.days[i].date)).toUpperCase(),x(i),height-24,{align:i===0?"left":i===28?"right":"center",color:i===28?accent:muted,size:12});
+  for (const i of ticks) label(dayFormat.format(new Date(data.days[i].date)),x(i),height-21,{align:i===0?"left":i===28?"right":"center",color:i===28?accent:muted,size:13,weight:i===28?700:400});
 }
 
 function selectDay(index) {

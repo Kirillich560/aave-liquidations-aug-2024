@@ -6,7 +6,7 @@ How much of the liquidation wave hit within a single hour?
 
 Independent retrospective by Kirill Sevastyanov. On-chain window: 8 July–5 August 2024 (UTC). Published 10 December 2026.
 
-![Daily debt repaid on Aave V3 Ethereum Core. August 4 reached $14.1M, followed by $223.2M on August 5.](assets/cover.png)
+![Daily debt repaid on Aave V3 Ethereum Core. August 4 reached $14.1M, followed by $223.2M on August 5.](assets/daily-debt.png)
 
 [Open the interactive chart](https://kirillich560.github.io/aave-liquidations-aug-2024/chart.html) · [Hourly SQL](analysis.sql) · [Underlying figures](data/summary.json) · [Four receipt checks](data/spot-checks.json)
 
