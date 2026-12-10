@@ -1,0 +1,4295 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aave liquidations, day by day</title>
+<style>
+  :root{color-scheme:light;--paper:#fbfaf7;--ink:#142a30;--muted:#51646a;--line:#dedfda;--accent:#b74724;--point:#66838a}
+  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+  main{max-width:1180px;margin:auto;padding:clamp(22px,6vw,64px) clamp(18px,5vw,56px)}
+  h1{font-size:clamp(28px,5.2vw,60px);letter-spacing:-.043em;line-height:1.04;margin:0 0 15px}
+  .labels{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+  .labels time{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+  canvas{display:block;width:100%;height:clamp(280px,52vw,490px);touch-action:pan-y}
+  .selected{display:flex;flex-flow:row wrap;gap:.45em 1.4em;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums;margin:6px 0 19px}
+  .selected strong{color:var(--ink)}.selected output{font-weight:600;color:var(--accent)}
+  .date-control{display:flex;gap:10px;align-items:center;font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:min(360px,64vw);accent-color:var(--accent);margin:0}
+  details{margin-top:23px;border-top:1px solid var(--line);padding-top:13px}
+  summary{cursor:pointer;width:max-content;font-size:.93rem;font-weight:600;padding:3px}
+  .choices{display:flex;flex-wrap:wrap;gap:.6em 1.4em;margin:15px 0 4px;align-items:center;color:var(--muted);font-size:.87rem}
+  select{font:inherit;background:transparent;color:var(--ink);border:1px solid #9fa9a7;padding:3px}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left}th:last-child,td:last-child{text-align:right}
+  a{color:var(--accent);text-underline-offset:2px}.scroll{overflow-x:auto}a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+</style>
+<main>
+  <h1>Aave liquidations, day by day</h1>
+  <div class="labels"><span>Debt repaid · USD, log scale</span><time datetime="2024-08-05">8 Jul – 5 Aug 2024 / UTC</time></div>
+  <canvas id="daily" role="img" aria-label="Daily debt repaid in Aave V3 Ethereum Core, July 8 through August 5, 2024. The August 5 amount is $223.2 million. The previous 28 days total $22.3 million."></canvas>
+  <div class="selected" id="selected" aria-live="polite"></div>
+  <label class="date-control">Inspect a day <input type="range" id="day-slider" min="0" max="28" value="28" step="1"></label>
+  <details>
+    <summary>August 5 transaction drilldown</summary>
+    <div class="choices">
+      <label>Hour (UTC) <select id="hour"></select></label>
+      <label>Rank by <select id="metric"><option value="debt">Debt repaid</option><option value="collateral">Collateral seized</option></select></label>
+      <output id="hour-total" aria-live="polite"></output>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Transaction / log</th><th>Collateral / debt</th><th id="measure">Debt repaid</th></tr></thead><tbody id="events"></tbody></table></div>
+  </details>
+</main>
+<script>
+const data = {
+  "focus": {
+    "events": 1830,
+    "borrowers": 1152,
+    "debt_usd": 223190966.96,
+    "collateral_usd": 248177671.05,
+    "debt_priced": 1830,
+    "collateral_priced": 1830
+  },
+  "before": {
+    "events": 413,
+    "borrowers": 306,
+    "debt_usd": 22303451.04,
+    "collateral_usd": 23926915.98,
+    "debt_priced": 413,
+    "collateral_priced": 413
+  },
+  "before_daily_median_debt_usd": 3211.11,
+  "through_19_utc": {
+    "events": 1779,
+    "borrowers": 1111,
+    "debt_usd": 223184990.31,
+    "collateral_usd": 248171431.17,
+    "debt_priced": 1779,
+    "collateral_priced": 1779
+  },
+  "first_four_hours": {
+    "events": 1270,
+    "borrowers": 825,
+    "debt_usd": 188999471.74,
+    "collateral_usd": 210514265.69,
+    "debt_priced": 1270,
+    "collateral_priced": 1270
+  },
+  "weth_collateral": {
+    "events": 1055,
+    "borrowers": 704,
+    "debt_usd": 131126676.37,
+    "collateral_usd": 146173305.53,
+    "debt_priced": 1055,
+    "collateral_priced": 1055
+  },
+  "days": [
+    {
+      "date": "2024-07-08",
+      "events": 9,
+      "borrowers": 8,
+      "debt_usd": 1949179.42,
+      "collateral_usd": 2073669.29,
+      "debt_priced": 9,
+      "collateral_priced": 9
+    },
+    {
+      "date": "2024-07-09",
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0
+    },
+    {
+      "date": "2024-07-10",
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0
+    },
+    {
+      "date": "2024-07-11",
+      "events": 2,
+      "borrowers": 1,
+      "debt_usd": 2258.09,
+      "collateral_usd": 2362.07,
+      "debt_priced": 2,
+      "collateral_priced": 2
+    },
+    {
+      "date": "2024-07-12",
+      "events": 2,
+      "borrowers": 1,
+      "debt_usd": 1127.65,
+      "collateral_usd": 1187.16,
+      "debt_priced": 2,
+      "collateral_priced": 2
+    },
+    {
+      "date": "2024-07-13",
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0
+    },
+    {
+      "date": "2024-07-14",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 160.67,
+      "collateral_usd": 169.05,
+      "debt_priced": 2,
+      "collateral_priced": 2
+    },
+    {
+      "date": "2024-07-15",
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0
+    },
+    {
+      "date": "2024-07-16",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 1670.32,
+      "collateral_usd": 1757.12,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-17",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 500.57,
+      "collateral_usd": 526.77,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-18",
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0
+    },
+    {
+      "date": "2024-07-19",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 8319.23,
+      "collateral_usd": 8744.37,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-20",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 4164.13,
+      "collateral_usd": 4371.06,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-21",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 5591.2,
+      "collateral_usd": 5911.61,
+      "debt_priced": 2,
+      "collateral_priced": 2
+    },
+    {
+      "date": "2024-07-22",
+      "events": 4,
+      "borrowers": 3,
+      "debt_usd": 14281.28,
+      "collateral_usd": 15035.72,
+      "debt_priced": 4,
+      "collateral_priced": 4
+    },
+    {
+      "date": "2024-07-23",
+      "events": 3,
+      "borrowers": 3,
+      "debt_usd": 8339.59,
+      "collateral_usd": 8695.65,
+      "debt_priced": 3,
+      "collateral_priced": 3
+    },
+    {
+      "date": "2024-07-24",
+      "events": 12,
+      "borrowers": 10,
+      "debt_usd": 69521.65,
+      "collateral_usd": 73400.4,
+      "debt_priced": 12,
+      "collateral_priced": 12
+    },
+    {
+      "date": "2024-07-25",
+      "events": 18,
+      "borrowers": 17,
+      "debt_usd": 973501.31,
+      "collateral_usd": 1064036.17,
+      "debt_priced": 18,
+      "collateral_priced": 18
+    },
+    {
+      "date": "2024-07-26",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 19.56,
+      "collateral_usd": 20.44,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-27",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 447.26,
+      "collateral_usd": 469.36,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-28",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 8.59,
+      "collateral_usd": 8.9,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-29",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 193.0,
+      "collateral_usd": 202.57,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-30",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 18214.95,
+      "collateral_usd": 19307.97,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "date": "2024-07-31",
+      "events": 5,
+      "borrowers": 5,
+      "debt_usd": 52559.98,
+      "collateral_usd": 55251.21,
+      "debt_priced": 5,
+      "collateral_priced": 5
+    },
+    {
+      "date": "2024-08-01",
+      "events": 12,
+      "borrowers": 11,
+      "debt_usd": 228699.84,
+      "collateral_usd": 243410.87,
+      "debt_priced": 12,
+      "collateral_priced": 12
+    },
+    {
+      "date": "2024-08-02",
+      "events": 30,
+      "borrowers": 28,
+      "debt_usd": 2474471.66,
+      "collateral_usd": 2641288.44,
+      "debt_priced": 30,
+      "collateral_priced": 30
+    },
+    {
+      "date": "2024-08-03",
+      "events": 48,
+      "borrowers": 45,
+      "debt_usd": 2355825.56,
+      "collateral_usd": 2492492.66,
+      "debt_priced": 48,
+      "collateral_priced": 48
+    },
+    {
+      "date": "2024-08-04",
+      "events": 255,
+      "borrowers": 236,
+      "debt_usd": 14134395.53,
+      "collateral_usd": 15214597.12,
+      "debt_priced": 255,
+      "collateral_priced": 255
+    },
+    {
+      "date": "2024-08-05",
+      "events": 1830,
+      "borrowers": 1152,
+      "debt_usd": 223190966.96,
+      "collateral_usd": 248177671.05,
+      "debt_priced": 1830,
+      "collateral_priced": 1830
+    }
+  ],
+  "hours": [
+    {
+      "hour": 0,
+      "events": 196,
+      "borrowers": 183,
+      "debt_usd": 18242927.79,
+      "collateral_usd": 20024545.76,
+      "debt_priced": 196,
+      "collateral_priced": 196,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722819515,
+          "tx": "0x8cd234de208ba6c13340f935af818b630914347a31c3d5eacfc63159329f6a8e",
+          "log": 20,
+          "borrower": "0x1111567e0954e74f6ba7c4732d534e75b81dc42e",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt_raw": "7732003257",
+          "collateral_raw": "1799921098477942348817",
+          "debt_usd": 4492139.25,
+          "collateral_usd": 4833796.11,
+          "pair": "WETH / WBTC"
+        },
+        {
+          "time": 1722819347,
+          "tx": "0xe3009b0facd742c5a6b4c4f6f8737584146cd038831b2f2396d2770c8a8d18ae",
+          "log": 59,
+          "borrower": "0x47415c9e7a0900695e1ca0d110864505567ce0a3",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1526401516388",
+          "collateral_raw": "531887846406037786019",
+          "debt_usd": 1526824.95,
+          "collateral_usd": 1676967.92,
+          "pair": "wstETH / USDT"
+        },
+        {
+          "time": 1722819467,
+          "tx": "0x88d974ad47b7fe3d14faa035f1a1e43080db21f24608dc85fd23a12ed1a26bd8",
+          "log": 20,
+          "borrower": "0xe83a2de8443b67f47e6ed3bfb3ccea6d5d3636ba",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1013800189548",
+          "collateral_raw": "360826870505980801950",
+          "debt_usd": 1014081.43,
+          "collateral_usd": 1137636.61,
+          "pair": "wstETH / USDT"
+        },
+        {
+          "time": 1722819467,
+          "tx": "0x8cea7e279edc5156e2c6d594d9f6f178b6e10aff55d95ceccde16f4af1466de5",
+          "log": 65,
+          "borrower": "0xac4eba4667eeddb8ec0cf2db062168c4cc07597f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1000390871796",
+          "collateral_raw": "414871234032360933072",
+          "debt_usd": 1000339.85,
+          "collateral_usd": 1114161.59,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722819467,
+          "tx": "0xdbdca10d16889a0f71ab50112d2b765f7cba4252892220408256eec6b1a4495c",
+          "log": 42,
+          "borrower": "0xd14f076044414c255d2e82cceb1cb00fb1bba64c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "997716988631",
+          "collateral_raw": "413762350255432471399",
+          "debt_usd": 997666.11,
+          "collateral_usd": 1111183.62,
+          "pair": "WETH / USDC"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722819515,
+          "tx": "0x8cd234de208ba6c13340f935af818b630914347a31c3d5eacfc63159329f6a8e",
+          "log": 20,
+          "borrower": "0x1111567e0954e74f6ba7c4732d534e75b81dc42e",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt_raw": "7732003257",
+          "collateral_raw": "1799921098477942348817",
+          "debt_usd": 4492139.25,
+          "collateral_usd": 4833796.11,
+          "pair": "WETH / WBTC"
+        },
+        {
+          "time": 1722819347,
+          "tx": "0xe3009b0facd742c5a6b4c4f6f8737584146cd038831b2f2396d2770c8a8d18ae",
+          "log": 59,
+          "borrower": "0x47415c9e7a0900695e1ca0d110864505567ce0a3",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1526401516388",
+          "collateral_raw": "531887846406037786019",
+          "debt_usd": 1526824.95,
+          "collateral_usd": 1676967.92,
+          "pair": "wstETH / USDT"
+        },
+        {
+          "time": 1722819467,
+          "tx": "0x88d974ad47b7fe3d14faa035f1a1e43080db21f24608dc85fd23a12ed1a26bd8",
+          "log": 20,
+          "borrower": "0xe83a2de8443b67f47e6ed3bfb3ccea6d5d3636ba",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1013800189548",
+          "collateral_raw": "360826870505980801950",
+          "debt_usd": 1014081.43,
+          "collateral_usd": 1137636.61,
+          "pair": "wstETH / USDT"
+        },
+        {
+          "time": 1722819467,
+          "tx": "0x8cea7e279edc5156e2c6d594d9f6f178b6e10aff55d95ceccde16f4af1466de5",
+          "log": 65,
+          "borrower": "0xac4eba4667eeddb8ec0cf2db062168c4cc07597f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1000390871796",
+          "collateral_raw": "414871234032360933072",
+          "debt_usd": 1000339.85,
+          "collateral_usd": 1114161.59,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722819467,
+          "tx": "0xdbdca10d16889a0f71ab50112d2b765f7cba4252892220408256eec6b1a4495c",
+          "log": 42,
+          "borrower": "0xd14f076044414c255d2e82cceb1cb00fb1bba64c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "997716988631",
+          "collateral_raw": "413762350255432471399",
+          "debt_usd": 997666.11,
+          "collateral_usd": 1111183.62,
+          "pair": "WETH / USDC"
+        }
+      ]
+    },
+    {
+      "hour": 1,
+      "events": 531,
+      "borrowers": 375,
+      "debt_usd": 134222627.35,
+      "collateral_usd": 151515860.93,
+      "debt_priced": 531,
+      "collateral_priced": 531,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722820355,
+          "tx": "0x9e487295aa80ab25fab4e0b4f75ff3b59e22b4371958266d6f252a8a78f90d52",
+          "log": 45,
+          "borrower": "0xac4eba4667eeddb8ec0cf2db062168c4cc07597f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "9769157533272",
+          "collateral_raw": "4569970494315548823561",
+          "debt_usd": 9753468.27,
+          "collateral_usd": 11494298.39,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722820559,
+          "tx": "0x2dd8af89143ab6b2cceb315fd018f68449387e6e9e9d751602a83d76c4d4b30c",
+          "log": 21,
+          "borrower": "0x99e881e9e89152b0add27c367f0761f0fbe5ddc3",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "7980088763874269424779264",
+          "collateral_raw": "3614326814169932645305",
+          "debt_usd": 7952420.48,
+          "collateral_usd": 9090682.52,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722820859,
+          "tx": "0xa84549ed79f29f8e29d314eafc229699081c4261e4d05372201bce69caef3c67",
+          "log": 14,
+          "borrower": "0xf023295ef82692afcfc5c5b44e0351be21752735",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "6156388529766",
+          "collateral_raw": "2728975545777875111039",
+          "debt_usd": 6145614.85,
+          "collateral_usd": 6863864.71,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722820859,
+          "tx": "0xe2e12812a7f737a0180ca7d48b6a5fbea22565e2365e334746a020598a8353da",
+          "log": 39,
+          "borrower": "0x54ee5b1edcb791bb3e1b8666eb9cad2e0d1bcd47",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "4836919149088",
+          "collateral_raw": "2144087237338088615840",
+          "debt_usd": 4828454.54,
+          "collateral_usd": 5392765.34,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722820163,
+          "tx": "0x14f04a4727e7597528664af82c5ce7673d1a697fc0b5841562341fa64b569839",
+          "log": 56,
+          "borrower": "0x1111567e0954e74f6ba7c4732d534e75b81dc42e",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt_raw": "7521867362",
+          "collateral_raw": "1869224596558940337446",
+          "debt_usd": 4239399.66,
+          "collateral_usd": 4701436.32,
+          "pair": "WETH / WBTC"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722820355,
+          "tx": "0x9e487295aa80ab25fab4e0b4f75ff3b59e22b4371958266d6f252a8a78f90d52",
+          "log": 45,
+          "borrower": "0xac4eba4667eeddb8ec0cf2db062168c4cc07597f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "9769157533272",
+          "collateral_raw": "4569970494315548823561",
+          "debt_usd": 9753468.27,
+          "collateral_usd": 11494298.39,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722820559,
+          "tx": "0x2dd8af89143ab6b2cceb315fd018f68449387e6e9e9d751602a83d76c4d4b30c",
+          "log": 21,
+          "borrower": "0x99e881e9e89152b0add27c367f0761f0fbe5ddc3",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "7980088763874269424779264",
+          "collateral_raw": "3614326814169932645305",
+          "debt_usd": 7952420.48,
+          "collateral_usd": 9090682.52,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722820859,
+          "tx": "0xa84549ed79f29f8e29d314eafc229699081c4261e4d05372201bce69caef3c67",
+          "log": 14,
+          "borrower": "0xf023295ef82692afcfc5c5b44e0351be21752735",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "6156388529766",
+          "collateral_raw": "2728975545777875111039",
+          "debt_usd": 6145614.85,
+          "collateral_usd": 6863864.71,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722820859,
+          "tx": "0xe2e12812a7f737a0180ca7d48b6a5fbea22565e2365e334746a020598a8353da",
+          "log": 39,
+          "borrower": "0x54ee5b1edcb791bb3e1b8666eb9cad2e0d1bcd47",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "4836919149088",
+          "collateral_raw": "2144087237338088615840",
+          "debt_usd": 4828454.54,
+          "collateral_usd": 5392765.34,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722820163,
+          "tx": "0x14f04a4727e7597528664af82c5ce7673d1a697fc0b5841562341fa64b569839",
+          "log": 56,
+          "borrower": "0x1111567e0954e74f6ba7c4732d534e75b81dc42e",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt_raw": "7521867362",
+          "collateral_raw": "1869224596558940337446",
+          "debt_usd": 4239399.66,
+          "collateral_usd": 4701436.32,
+          "pair": "WETH / WBTC"
+        }
+      ]
+    },
+    {
+      "hour": 2,
+      "events": 426,
+      "borrowers": 377,
+      "debt_usd": 36330818.28,
+      "collateral_usd": 38759048.11,
+      "debt_priced": 426,
+      "collateral_priced": 426,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722823667,
+          "tx": "0xf49ef537b4c1b6ca7b8ea931bd7aee571c043d6805a7c9628066673b0332a75f",
+          "log": 28,
+          "borrower": "0x99e881e9e89152b0add27c367f0761f0fbe5ddc3",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "3825390081689279541542912",
+          "collateral_raw": "1752023075607161097815",
+          "debt_usd": 3809254.0,
+          "collateral_usd": 4065499.47,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722823223,
+          "tx": "0xca5b25d4fb508d2ec03b02dff9077062e4838fa9cac687884799408bb6e84bec",
+          "log": 37,
+          "borrower": "0x790c9422839fd93a3a4e31e531f96cc87f397c00",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1909941478374",
+          "collateral_raw": "738928501172307555109",
+          "debt_usd": 1905069.22,
+          "collateral_usd": 1969665.64,
+          "pair": "wstETH / USDC"
+        },
+        {
+          "time": 1722824003,
+          "tx": "0x5b2895a92c025a97b0741fefa1ed229eba67691039dd555491b10f7748441ea2",
+          "log": 19,
+          "borrower": "0xdd62bcd02bc105f4ba0fe1db9318785aa5724ec2",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1800547927653",
+          "collateral_raw": "710692915475007404104",
+          "debt_usd": 1795954.73,
+          "collateral_usd": 1894401.71,
+          "pair": "wstETH / USDC"
+        },
+        {
+          "time": 1722824291,
+          "tx": "0x8f1cc58de6e6803120dc1da7012174be6ee11e1be65e0bdf5ab84aa379ff826c",
+          "log": 487,
+          "borrower": "0x5de64f9503064344db3202d95ceb73c420dccd57",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1368673797433",
+          "collateral_raw": "552386156554716135599",
+          "debt_usd": 1365182.31,
+          "collateral_usd": 1472423.97,
+          "pair": "wstETH / USDC"
+        },
+        {
+          "time": 1722824063,
+          "tx": "0xec6991c82d994e50b87e31e3aff36c3cc2cb42503e649fadb5b442d7a7687118",
+          "log": 58,
+          "borrower": "0x4196c40de33062ce03070f058922baa99b28157b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1078591544745",
+          "collateral_raw": "498777971496041446580",
+          "debt_usd": 1074610.46,
+          "collateral_usd": 1157394.33,
+          "pair": "WETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722823667,
+          "tx": "0xf49ef537b4c1b6ca7b8ea931bd7aee571c043d6805a7c9628066673b0332a75f",
+          "log": 28,
+          "borrower": "0x99e881e9e89152b0add27c367f0761f0fbe5ddc3",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "3825390081689279541542912",
+          "collateral_raw": "1752023075607161097815",
+          "debt_usd": 3809254.0,
+          "collateral_usd": 4065499.47,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722823223,
+          "tx": "0xca5b25d4fb508d2ec03b02dff9077062e4838fa9cac687884799408bb6e84bec",
+          "log": 37,
+          "borrower": "0x790c9422839fd93a3a4e31e531f96cc87f397c00",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1909941478374",
+          "collateral_raw": "738928501172307555109",
+          "debt_usd": 1905069.22,
+          "collateral_usd": 1969665.64,
+          "pair": "wstETH / USDC"
+        },
+        {
+          "time": 1722824003,
+          "tx": "0x5b2895a92c025a97b0741fefa1ed229eba67691039dd555491b10f7748441ea2",
+          "log": 19,
+          "borrower": "0xdd62bcd02bc105f4ba0fe1db9318785aa5724ec2",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1800547927653",
+          "collateral_raw": "710692915475007404104",
+          "debt_usd": 1795954.73,
+          "collateral_usd": 1894401.71,
+          "pair": "wstETH / USDC"
+        },
+        {
+          "time": 1722824291,
+          "tx": "0x8f1cc58de6e6803120dc1da7012174be6ee11e1be65e0bdf5ab84aa379ff826c",
+          "log": 487,
+          "borrower": "0x5de64f9503064344db3202d95ceb73c420dccd57",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1368673797433",
+          "collateral_raw": "552386156554716135599",
+          "debt_usd": 1365182.31,
+          "collateral_usd": 1472423.97,
+          "pair": "wstETH / USDC"
+        },
+        {
+          "time": 1722824063,
+          "tx": "0xec6991c82d994e50b87e31e3aff36c3cc2cb42503e649fadb5b442d7a7687118",
+          "log": 58,
+          "borrower": "0x4196c40de33062ce03070f058922baa99b28157b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1078591544745",
+          "collateral_raw": "498777971496041446580",
+          "debt_usd": 1074610.46,
+          "collateral_usd": 1157394.33,
+          "pair": "WETH / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 3,
+      "events": 117,
+      "borrowers": 107,
+      "debt_usd": 203098.32,
+      "collateral_usd": 214810.89,
+      "debt_priced": 117,
+      "collateral_priced": 117,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722827159,
+          "tx": "0x5dedaa01a14263aaf4a1bd716a65acefbf9d575697a94109eaf61afd9f797dc7",
+          "log": 625,
+          "borrower": "0x03152679f6cf3a9cbf35d811a8a380d931af5212",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "4662825514",
+          "collateral_raw": "2109626125400146961",
+          "debt_usd": 4672.15,
+          "collateral_usd": 4916.57,
+          "pair": "WETH / PYUSD"
+        },
+        {
+          "time": 1722827387,
+          "tx": "0x92d1ca66bbca50bbc4ac6aefab54202bcbd5596096b6ea5a2ab527d6e2942b2a",
+          "log": 81,
+          "borrower": "0xf4351edbe69df03b166ff097ad69d7054610fc71",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "3746942026569722714532",
+          "collateral_raw": "1706742499196781761",
+          "debt_usd": 3750.69,
+          "collateral_usd": 3977.63,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722827171,
+          "tx": "0xf2b2f6dff0a97a209c9e1ea276118e890c17badfd36211b31738f73c8db5c9f9",
+          "log": 21,
+          "borrower": "0xa8a2aa7ed747a70c7f72f7d53e0a41cebadfc991",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3333882865",
+          "collateral_raw": "1508369284889637931",
+          "debt_usd": 3340.55,
+          "collateral_usd": 3515.31,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722827003,
+          "tx": "0x7ef984c311b13951ee791f175195fe451155c7eceb873080644c7600fe8bdd5d",
+          "log": 189,
+          "borrower": "0x128686f2ef4b218e3bcb8b5cea92e2060da09feb",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3245823069",
+          "collateral_raw": "1451482791225975707",
+          "debt_usd": 3252.31,
+          "collateral_usd": 3382.74,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722827159,
+          "tx": "0x681a1d2cda5082f2ef3bd58647e8accb2dee1a57d3cb5042bbec89e72fb796d6",
+          "log": 710,
+          "borrower": "0xea16c7bf8d83800d7d175426f99552dd32cde5f4",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3027510653",
+          "collateral_raw": "1369755406406988676",
+          "debt_usd": 3033.57,
+          "collateral_usd": 3192.27,
+          "pair": "WETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722827159,
+          "tx": "0x5dedaa01a14263aaf4a1bd716a65acefbf9d575697a94109eaf61afd9f797dc7",
+          "log": 625,
+          "borrower": "0x03152679f6cf3a9cbf35d811a8a380d931af5212",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "4662825514",
+          "collateral_raw": "2109626125400146961",
+          "debt_usd": 4672.15,
+          "collateral_usd": 4916.57,
+          "pair": "WETH / PYUSD"
+        },
+        {
+          "time": 1722827387,
+          "tx": "0x92d1ca66bbca50bbc4ac6aefab54202bcbd5596096b6ea5a2ab527d6e2942b2a",
+          "log": 81,
+          "borrower": "0xf4351edbe69df03b166ff097ad69d7054610fc71",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "3746942026569722714532",
+          "collateral_raw": "1706742499196781761",
+          "debt_usd": 3750.69,
+          "collateral_usd": 3977.63,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722827171,
+          "tx": "0xf2b2f6dff0a97a209c9e1ea276118e890c17badfd36211b31738f73c8db5c9f9",
+          "log": 21,
+          "borrower": "0xa8a2aa7ed747a70c7f72f7d53e0a41cebadfc991",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3333882865",
+          "collateral_raw": "1508369284889637931",
+          "debt_usd": 3340.55,
+          "collateral_usd": 3515.31,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722827003,
+          "tx": "0x7ef984c311b13951ee791f175195fe451155c7eceb873080644c7600fe8bdd5d",
+          "log": 189,
+          "borrower": "0x128686f2ef4b218e3bcb8b5cea92e2060da09feb",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3245823069",
+          "collateral_raw": "1451482791225975707",
+          "debt_usd": 3252.31,
+          "collateral_usd": 3382.74,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722827159,
+          "tx": "0x681a1d2cda5082f2ef3bd58647e8accb2dee1a57d3cb5042bbec89e72fb796d6",
+          "log": 710,
+          "borrower": "0xea16c7bf8d83800d7d175426f99552dd32cde5f4",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3027510653",
+          "collateral_raw": "1369755406406988676",
+          "debt_usd": 3033.57,
+          "collateral_usd": 3192.27,
+          "pair": "WETH / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 4,
+      "events": 36,
+      "borrowers": 36,
+      "debt_usd": 223105.14,
+      "collateral_usd": 240321.95,
+      "debt_priced": 36,
+      "collateral_priced": 36,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722832139,
+          "tx": "0x503f216c21e94bc78dc522180d59f11d4f093d05b175c0ff0283e867a7f77075",
+          "log": 18,
+          "borrower": "0xada4389661b5aa5756636ca7d3c051c3d04edabb",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "130962918545347037945418",
+          "collateral_raw": "15159510095589170739250",
+          "debt_usd": 130941.18,
+          "collateral_usd": 141893.01,
+          "pair": "LINK / DAI"
+        },
+        {
+          "time": 1722832139,
+          "tx": "0x42f863e43ecedcb10c8762b30b7dfd26f37782fb2324153d14a24cf660aeb67f",
+          "log": 39,
+          "borrower": "0xf2ce3fc889b4180bc68639faae3c9985ea1e8c58",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "15047464134",
+          "collateral_raw": "1741255526482959421492",
+          "debt_usd": 15037.18,
+          "collateral_usd": 16298.15,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722830903,
+          "tx": "0xf67fc6c3514cb74f442cfe6e2d68ca2bd46d58e7704ceb7765d77d42a3e3dc28",
+          "log": 18,
+          "borrower": "0xda71264835ca7a1b98b2a3e5de1836136e7b9f79",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "14524382452",
+          "collateral_raw": "1660094990992384853961",
+          "debt_usd": 14524.38,
+          "collateral_usd": 15538.49,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722833747,
+          "tx": "0xd9d5da2d31c02eedd932dee16c2f92116e12e4d699eb02247068e26936f726ff",
+          "log": 18,
+          "borrower": "0x198f11ac949d7e05d3927c4aebce12d61d75f572",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "12704496822",
+          "collateral_raw": "24802451",
+          "debt_usd": 12704.5,
+          "collateral_usd": 13422.09,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722830903,
+          "tx": "0xcef857d4049315594dcc4df0cbe8d5fd76cf4cb2bd2408908048aa90fdf30c3f",
+          "log": 38,
+          "borrower": "0x56c2f4b2623abe84945353af7f220397ff2cf7a1",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "8653188451",
+          "collateral_raw": "988611033110140232902",
+          "debt_usd": 8647.27,
+          "collateral_usd": 9253.4,
+          "pair": "LINK / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722832139,
+          "tx": "0x503f216c21e94bc78dc522180d59f11d4f093d05b175c0ff0283e867a7f77075",
+          "log": 18,
+          "borrower": "0xada4389661b5aa5756636ca7d3c051c3d04edabb",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "130962918545347037945418",
+          "collateral_raw": "15159510095589170739250",
+          "debt_usd": 130941.18,
+          "collateral_usd": 141893.01,
+          "pair": "LINK / DAI"
+        },
+        {
+          "time": 1722832139,
+          "tx": "0x42f863e43ecedcb10c8762b30b7dfd26f37782fb2324153d14a24cf660aeb67f",
+          "log": 39,
+          "borrower": "0xf2ce3fc889b4180bc68639faae3c9985ea1e8c58",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "15047464134",
+          "collateral_raw": "1741255526482959421492",
+          "debt_usd": 15037.18,
+          "collateral_usd": 16298.15,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722830903,
+          "tx": "0xf67fc6c3514cb74f442cfe6e2d68ca2bd46d58e7704ceb7765d77d42a3e3dc28",
+          "log": 18,
+          "borrower": "0xda71264835ca7a1b98b2a3e5de1836136e7b9f79",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "14524382452",
+          "collateral_raw": "1660094990992384853961",
+          "debt_usd": 14524.38,
+          "collateral_usd": 15538.49,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722833747,
+          "tx": "0xd9d5da2d31c02eedd932dee16c2f92116e12e4d699eb02247068e26936f726ff",
+          "log": 18,
+          "borrower": "0x198f11ac949d7e05d3927c4aebce12d61d75f572",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "12704496822",
+          "collateral_raw": "24802451",
+          "debt_usd": 12704.5,
+          "collateral_usd": 13422.09,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722830903,
+          "tx": "0xcef857d4049315594dcc4df0cbe8d5fd76cf4cb2bd2408908048aa90fdf30c3f",
+          "log": 38,
+          "borrower": "0x56c2f4b2623abe84945353af7f220397ff2cf7a1",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "8653188451",
+          "collateral_raw": "988611033110140232902",
+          "debt_usd": 8647.27,
+          "collateral_usd": 9253.4,
+          "pair": "LINK / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 5,
+      "events": 47,
+      "borrowers": 47,
+      "debt_usd": 852378.77,
+      "collateral_usd": 909083.58,
+      "debt_priced": 47,
+      "collateral_priced": 47,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722834659,
+          "tx": "0xee5fed88ad92431dc93d231b23a6a7d6ec75ff7dca379b5b33a1c5281bc71c16",
+          "log": 202,
+          "borrower": "0x39d7723eb0ac4a278c7a5775d06b1e1f53246c9c",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "130968183092",
+          "collateral_raw": "15406111613342872486649",
+          "debt_usd": 130669.44,
+          "collateral_usd": 142161.42,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722834251,
+          "tx": "0x3bbcaf1b8834dd436249ced256a248d854d1fd442b97135c9bef8860c461fa64",
+          "log": 23,
+          "borrower": "0x6506e70c756b7680c20f06473a94809d4dc3b842",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "108779538145683103155784",
+          "collateral_raw": "213460806",
+          "debt_usd": 108537.83,
+          "collateral_usd": 114214.49,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722834671,
+          "tx": "0x801a9eec3e1b67eb6b3c778a5b086a9478ae7598487a710f6dc81853b256a0c9",
+          "log": 20,
+          "borrower": "0xff909d1b0a504105cbe7353b424a1ce6c511904f",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "104879948600",
+          "collateral_raw": "208522266",
+          "debt_usd": 104974.83,
+          "collateral_usd": 111572.07,
+          "pair": "WBTC / USDT"
+        },
+        {
+          "time": 1722834599,
+          "tx": "0x34c8bafefe77f8db8935a2011eff5b172742aad02a74717621082b01247f25d8",
+          "log": 67,
+          "borrower": "0xfc7d5016b543532aaa327142361693a54653aa17",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "101403076826",
+          "collateral_raw": "11759071809520263931623",
+          "debt_usd": 101494.82,
+          "collateral_usd": 108508.0,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722834311,
+          "tx": "0x7a13a10c14f7ddcee193a94ab78227b8bbb2f4de1073b4bc854ee4baf1a4039a",
+          "log": 27,
+          "borrower": "0x46c3ea81cdc3f11a8315cc7f17c7fd07098f3abd",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "71662013410",
+          "collateral_raw": "141336529",
+          "debt_usd": 71616.36,
+          "collateral_usd": 75623.62,
+          "pair": "WBTC / PYUSD"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722834659,
+          "tx": "0xee5fed88ad92431dc93d231b23a6a7d6ec75ff7dca379b5b33a1c5281bc71c16",
+          "log": 202,
+          "borrower": "0x39d7723eb0ac4a278c7a5775d06b1e1f53246c9c",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "130968183092",
+          "collateral_raw": "15406111613342872486649",
+          "debt_usd": 130669.44,
+          "collateral_usd": 142161.42,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722834251,
+          "tx": "0x3bbcaf1b8834dd436249ced256a248d854d1fd442b97135c9bef8860c461fa64",
+          "log": 23,
+          "borrower": "0x6506e70c756b7680c20f06473a94809d4dc3b842",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "108779538145683103155784",
+          "collateral_raw": "213460806",
+          "debt_usd": 108537.83,
+          "collateral_usd": 114214.49,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722834671,
+          "tx": "0x801a9eec3e1b67eb6b3c778a5b086a9478ae7598487a710f6dc81853b256a0c9",
+          "log": 20,
+          "borrower": "0xff909d1b0a504105cbe7353b424a1ce6c511904f",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "104879948600",
+          "collateral_raw": "208522266",
+          "debt_usd": 104974.83,
+          "collateral_usd": 111572.07,
+          "pair": "WBTC / USDT"
+        },
+        {
+          "time": 1722834599,
+          "tx": "0x34c8bafefe77f8db8935a2011eff5b172742aad02a74717621082b01247f25d8",
+          "log": 67,
+          "borrower": "0xfc7d5016b543532aaa327142361693a54653aa17",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "101403076826",
+          "collateral_raw": "11759071809520263931623",
+          "debt_usd": 101494.82,
+          "collateral_usd": 108508.0,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722834311,
+          "tx": "0x7a13a10c14f7ddcee193a94ab78227b8bbb2f4de1073b4bc854ee4baf1a4039a",
+          "log": 27,
+          "borrower": "0x46c3ea81cdc3f11a8315cc7f17c7fd07098f3abd",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "71662013410",
+          "collateral_raw": "141336529",
+          "debt_usd": 71616.36,
+          "collateral_usd": 75623.62,
+          "pair": "WBTC / PYUSD"
+        }
+      ]
+    },
+    {
+      "hour": 6,
+      "events": 251,
+      "borrowers": 237,
+      "debt_usd": 32596368.44,
+      "collateral_usd": 35954087.49,
+      "debt_priced": 251,
+      "collateral_priced": 251,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722839135,
+          "tx": "0x06364368bc6991a066dc4012c5df0822275ae08c7aecce133536e0003020919d",
+          "log": 14,
+          "borrower": "0xc86c66c430d40523a126795b9f03242740583d12",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3046175093767",
+          "collateral_raw": "1460969693208291953372",
+          "debt_usd": 3037673.22,
+          "collateral_usd": 3380596.21,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722839075,
+          "tx": "0xde4900ddb9786d8f875cf08ea56fbb56a0351f0fa6fcb6bda630f8bb6f81d55c",
+          "log": 19,
+          "borrower": "0x66466428990e0f42a4c54f64bee0db6bf2336de5",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+          "debt_raw": "2759407362617450291048356",
+          "collateral_raw": "1304920281269908289555",
+          "debt_usd": 2753350.46,
+          "collateral_usd": 3019507.24,
+          "pair": "WETH / USDe"
+        },
+        {
+          "time": 1722839075,
+          "tx": "0x718f2b3f2575f39e746437617f49f1f8d1db7930383e6c5848f36caf775676fd",
+          "log": 60,
+          "borrower": "0x99e881e9e89152b0add27c367f0761f0fbe5ddc3",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "2401110615122",
+          "collateral_raw": "1136383973065228269915",
+          "debt_usd": 2394409.12,
+          "collateral_usd": 2629524.33,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722838583,
+          "tx": "0x86b8e99d6b276e61b9c96c39b88561deae0d0a0593015a81dcc91bafdb8d1e83",
+          "log": 24,
+          "borrower": "0xdd38127788f0247ca387717f9e5ba3ce66685b7a",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "1780219740418456620535832",
+          "collateral_raw": "3620652622",
+          "debt_usd": 1779958.92,
+          "collateral_usd": 1909604.61,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722839159,
+          "tx": "0x285ee6d7c74c916d39470802551c635dd64722cc709c8116b334ee5e0d58a969",
+          "log": 65,
+          "borrower": "0x6dc12064abf4ae32b28749b124063f601ef3fd9a",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1621536312670",
+          "collateral_raw": "667731547759216438286",
+          "debt_usd": 1617010.6,
+          "collateral_usd": 1811528.98,
+          "pair": "wstETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722839135,
+          "tx": "0x06364368bc6991a066dc4012c5df0822275ae08c7aecce133536e0003020919d",
+          "log": 14,
+          "borrower": "0xc86c66c430d40523a126795b9f03242740583d12",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "3046175093767",
+          "collateral_raw": "1460969693208291953372",
+          "debt_usd": 3037673.22,
+          "collateral_usd": 3380596.21,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722839075,
+          "tx": "0xde4900ddb9786d8f875cf08ea56fbb56a0351f0fa6fcb6bda630f8bb6f81d55c",
+          "log": 19,
+          "borrower": "0x66466428990e0f42a4c54f64bee0db6bf2336de5",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+          "debt_raw": "2759407362617450291048356",
+          "collateral_raw": "1304920281269908289555",
+          "debt_usd": 2753350.46,
+          "collateral_usd": 3019507.24,
+          "pair": "WETH / USDe"
+        },
+        {
+          "time": 1722839075,
+          "tx": "0x718f2b3f2575f39e746437617f49f1f8d1db7930383e6c5848f36caf775676fd",
+          "log": 60,
+          "borrower": "0x99e881e9e89152b0add27c367f0761f0fbe5ddc3",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "2401110615122",
+          "collateral_raw": "1136383973065228269915",
+          "debt_usd": 2394409.12,
+          "collateral_usd": 2629524.33,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722838583,
+          "tx": "0x86b8e99d6b276e61b9c96c39b88561deae0d0a0593015a81dcc91bafdb8d1e83",
+          "log": 24,
+          "borrower": "0xdd38127788f0247ca387717f9e5ba3ce66685b7a",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "1780219740418456620535832",
+          "collateral_raw": "3620652622",
+          "debt_usd": 1779958.92,
+          "collateral_usd": 1909604.61,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722839159,
+          "tx": "0x285ee6d7c74c916d39470802551c635dd64722cc709c8116b334ee5e0d58a969",
+          "log": 65,
+          "borrower": "0x6dc12064abf4ae32b28749b124063f601ef3fd9a",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1621536312670",
+          "collateral_raw": "667731547759216438286",
+          "debt_usd": 1617010.6,
+          "collateral_usd": 1811528.98,
+          "pair": "wstETH / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 7,
+      "events": 3,
+      "borrowers": 3,
+      "debt_usd": 4493.79,
+      "collateral_usd": 4760.15,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722841427,
+          "tx": "0x9dd99f477d042b85a0bcfcca0366d0b43642a0b34c2b637bbdd089e17751d311",
+          "log": 61,
+          "borrower": "0x65697c1bb62e9f82d736baa07b7d99ed45d420f0",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1843474591",
+          "collateral_raw": "229648310703495422380",
+          "debt_usd": 1850.85,
+          "collateral_usd": 1974.98,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722842195,
+          "tx": "0xa1c9407c42deee3dfdc84a6cc03712c3972d171ca2941f116662cdaffeed9062",
+          "log": 42,
+          "borrower": "0x58a313842efb9a31d9a80b1a6433ab2ef074f8d4",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1442294401",
+          "collateral_raw": "177440194724084054646",
+          "debt_usd": 1448.06,
+          "collateral_usd": 1525.99,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722842195,
+          "tx": "0xa1c9407c42deee3dfdc84a6cc03712c3972d171ca2941f116662cdaffeed9062",
+          "log": 59,
+          "borrower": "0xe3736a3144929f230f34ed8b0f683b321fd8037b",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1190122435",
+          "collateral_raw": "146416401856295542993",
+          "debt_usd": 1194.88,
+          "collateral_usd": 1259.18,
+          "pair": "LINK / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722841427,
+          "tx": "0x9dd99f477d042b85a0bcfcca0366d0b43642a0b34c2b637bbdd089e17751d311",
+          "log": 61,
+          "borrower": "0x65697c1bb62e9f82d736baa07b7d99ed45d420f0",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1843474591",
+          "collateral_raw": "229648310703495422380",
+          "debt_usd": 1850.85,
+          "collateral_usd": 1974.98,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722842195,
+          "tx": "0xa1c9407c42deee3dfdc84a6cc03712c3972d171ca2941f116662cdaffeed9062",
+          "log": 42,
+          "borrower": "0x58a313842efb9a31d9a80b1a6433ab2ef074f8d4",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1442294401",
+          "collateral_raw": "177440194724084054646",
+          "debt_usd": 1448.06,
+          "collateral_usd": 1525.99,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722842195,
+          "tx": "0xa1c9407c42deee3dfdc84a6cc03712c3972d171ca2941f116662cdaffeed9062",
+          "log": 59,
+          "borrower": "0xe3736a3144929f230f34ed8b0f683b321fd8037b",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1190122435",
+          "collateral_raw": "146416401856295542993",
+          "debt_usd": 1194.88,
+          "collateral_usd": 1259.18,
+          "pair": "LINK / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 8,
+      "events": 30,
+      "borrowers": 30,
+      "debt_usd": 15551.27,
+      "collateral_usd": 16610.26,
+      "debt_priced": 30,
+      "collateral_priced": 30,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722847403,
+          "tx": "0xb9d464d6435befa285f90725482ff6d5177bbe4d4bb5c2cbc2df8b5d7834f409",
+          "log": 73,
+          "borrower": "0xf6ff5839ac6b0f86e60c3fbdae02a057ff21b740",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "803761597",
+          "collateral_raw": "363725668173081909",
+          "debt_usd": 802.83,
+          "collateral_usd": 857.59,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722847403,
+          "tx": "0xb9d464d6435befa285f90725482ff6d5177bbe4d4bb5c2cbc2df8b5d7834f409",
+          "log": 87,
+          "borrower": "0x30dd1c50f8d194b5b4fccf06bd2e56f4dffe159d",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "791760387",
+          "collateral_raw": "358476852756335173",
+          "debt_usd": 791.52,
+          "collateral_usd": 845.21,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722847211,
+          "tx": "0xaef547a4b2ef5566080fb57576d531c21d3ddfb93f48a7d40bbcd2507de42bbd",
+          "log": 132,
+          "borrower": "0x9c013d02422ec31951189d406ca223fd01939985",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "788200912",
+          "collateral_raw": "354771520414154041",
+          "debt_usd": 787.96,
+          "collateral_usd": 836.48,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722847379,
+          "tx": "0xc57714b2dcd2d21e2e3f3789ef97a0ad9706313045b5326ec4e4b6163413e7fe",
+          "log": 153,
+          "borrower": "0xb9c72fe30d727d034448b0c0ca115fd0e5600589",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "773011298",
+          "collateral_raw": "349810257071029651",
+          "debt_usd": 772.12,
+          "collateral_usd": 824.78,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722847403,
+          "tx": "0xb9d464d6435befa285f90725482ff6d5177bbe4d4bb5c2cbc2df8b5d7834f409",
+          "log": 101,
+          "borrower": "0x1bbdd40dcb064b117d87a8aee84250f3ac61fb98",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "675961623307500912640",
+          "collateral_raw": "306034059664588238",
+          "debt_usd": 676.64,
+          "collateral_usd": 721.56,
+          "pair": "WETH / GHO"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722847403,
+          "tx": "0xb9d464d6435befa285f90725482ff6d5177bbe4d4bb5c2cbc2df8b5d7834f409",
+          "log": 73,
+          "borrower": "0xf6ff5839ac6b0f86e60c3fbdae02a057ff21b740",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "803761597",
+          "collateral_raw": "363725668173081909",
+          "debt_usd": 802.83,
+          "collateral_usd": 857.59,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722847403,
+          "tx": "0xb9d464d6435befa285f90725482ff6d5177bbe4d4bb5c2cbc2df8b5d7834f409",
+          "log": 87,
+          "borrower": "0x30dd1c50f8d194b5b4fccf06bd2e56f4dffe159d",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "791760387",
+          "collateral_raw": "358476852756335173",
+          "debt_usd": 791.52,
+          "collateral_usd": 845.21,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722847211,
+          "tx": "0xaef547a4b2ef5566080fb57576d531c21d3ddfb93f48a7d40bbcd2507de42bbd",
+          "log": 132,
+          "borrower": "0x9c013d02422ec31951189d406ca223fd01939985",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "788200912",
+          "collateral_raw": "354771520414154041",
+          "debt_usd": 787.96,
+          "collateral_usd": 836.48,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722847379,
+          "tx": "0xc57714b2dcd2d21e2e3f3789ef97a0ad9706313045b5326ec4e4b6163413e7fe",
+          "log": 153,
+          "borrower": "0xb9c72fe30d727d034448b0c0ca115fd0e5600589",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "773011298",
+          "collateral_raw": "349810257071029651",
+          "debt_usd": 772.12,
+          "collateral_usd": 824.78,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722847403,
+          "tx": "0xb9d464d6435befa285f90725482ff6d5177bbe4d4bb5c2cbc2df8b5d7834f409",
+          "log": 101,
+          "borrower": "0x1bbdd40dcb064b117d87a8aee84250f3ac61fb98",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "675961623307500912640",
+          "collateral_raw": "306034059664588238",
+          "debt_usd": 676.64,
+          "collateral_usd": 721.56,
+          "pair": "WETH / GHO"
+        }
+      ]
+    },
+    {
+      "hour": 9,
+      "events": 33,
+      "borrowers": 33,
+      "debt_usd": 18755.52,
+      "collateral_usd": 19872.06,
+      "debt_priced": 33,
+      "collateral_priced": 33,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722851279,
+          "tx": "0x0976cc21b4a0a55b7426cb10612053b2d6a975d56e236cdbe0464451f4a03e6b",
+          "log": 40,
+          "borrower": "0x33da5e7d0ce7420fa25407a748676c87bf566ac0",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "2180132752255570582876",
+          "collateral_raw": "4373767",
+          "debt_usd": 2180.13,
+          "collateral_usd": 2310.96,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722851435,
+          "tx": "0xa8e30b9a85b63ad988294d4d7d4a7dbee235cb92c0210396af21fd23ddfcca72",
+          "log": 64,
+          "borrower": "0x91937218723ba241f4eab447621552ba64a21a84",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "998588621",
+          "collateral_raw": "457969659898852643",
+          "debt_usd": 999.85,
+          "collateral_usd": 1065.38,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722851447,
+          "tx": "0x181681e2d1a6d8b88751cca15cca055c76ad4db17bf4bf985948ce7140a65dc9",
+          "log": 79,
+          "borrower": "0x77995e5c77c66aaeeff8a8450b33ca8e1438ce7c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "980181490",
+          "collateral_raw": "449756285643882979",
+          "debt_usd": 981.16,
+          "collateral_usd": 1046.28,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722851447,
+          "tx": "0x181681e2d1a6d8b88751cca15cca055c76ad4db17bf4bf985948ce7140a65dc9",
+          "log": 93,
+          "borrower": "0x8c98eb426470a7df569f11f18b794276e6a97ca6",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "908222016",
+          "collateral_raw": "110573741072775860370",
+          "debt_usd": 909.37,
+          "collateral_usd": 985.88,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722851483,
+          "tx": "0x8c484a799ed3a5d40f6531669a04b9e5a0a8c7250ae1c60a707842302503d047",
+          "log": 43,
+          "borrower": "0x9648fc91b76b67efb1261c10db5221042733dfeb",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "852933626",
+          "collateral_raw": "391169811472861935",
+          "debt_usd": 854.01,
+          "collateral_usd": 909.99,
+          "pair": "WETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722851279,
+          "tx": "0x0976cc21b4a0a55b7426cb10612053b2d6a975d56e236cdbe0464451f4a03e6b",
+          "log": 40,
+          "borrower": "0x33da5e7d0ce7420fa25407a748676c87bf566ac0",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "2180132752255570582876",
+          "collateral_raw": "4373767",
+          "debt_usd": 2180.13,
+          "collateral_usd": 2310.96,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722851435,
+          "tx": "0xa8e30b9a85b63ad988294d4d7d4a7dbee235cb92c0210396af21fd23ddfcca72",
+          "log": 64,
+          "borrower": "0x91937218723ba241f4eab447621552ba64a21a84",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "998588621",
+          "collateral_raw": "457969659898852643",
+          "debt_usd": 999.85,
+          "collateral_usd": 1065.38,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722851447,
+          "tx": "0x181681e2d1a6d8b88751cca15cca055c76ad4db17bf4bf985948ce7140a65dc9",
+          "log": 79,
+          "borrower": "0x77995e5c77c66aaeeff8a8450b33ca8e1438ce7c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "980181490",
+          "collateral_raw": "449756285643882979",
+          "debt_usd": 981.16,
+          "collateral_usd": 1046.28,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722851447,
+          "tx": "0x181681e2d1a6d8b88751cca15cca055c76ad4db17bf4bf985948ce7140a65dc9",
+          "log": 93,
+          "borrower": "0x8c98eb426470a7df569f11f18b794276e6a97ca6",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "908222016",
+          "collateral_raw": "110573741072775860370",
+          "debt_usd": 909.37,
+          "collateral_usd": 985.88,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722851483,
+          "tx": "0x8c484a799ed3a5d40f6531669a04b9e5a0a8c7250ae1c60a707842302503d047",
+          "log": 43,
+          "borrower": "0x9648fc91b76b67efb1261c10db5221042733dfeb",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "852933626",
+          "collateral_raw": "391169811472861935",
+          "debt_usd": 854.01,
+          "collateral_usd": 909.99,
+          "pair": "WETH / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 10,
+      "events": 41,
+      "borrowers": 41,
+      "debt_usd": 45122.12,
+      "collateral_usd": 48764.98,
+      "debt_priced": 41,
+      "collateral_priced": 41,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722854219,
+          "tx": "0xd80cacb947212912f259856aa571cbad87859b939bd6a872fe319b9cc8eb9dd4",
+          "log": 125,
+          "borrower": "0x5c281d4e9ef3d5ba96e2387cab50374d7429a5b8",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "2650197764",
+          "collateral_raw": "1234772252719190964",
+          "debt_usd": 2655.5,
+          "collateral_usd": 2857.03,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722854255,
+          "tx": "0x779086081b48ae57c868bbccc31ef49df05aa03f2d81892dcbfdf20b86a3ed85",
+          "log": 152,
+          "borrower": "0x769aca9d0e290a0dedc4e465a991e757b09b5ef5",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "2231763759",
+          "collateral_raw": "277937355277099435152",
+          "debt_usd": 2238.46,
+          "collateral_usd": 2451.37,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722853739,
+          "tx": "0x1e9f75515483d170c5b0dc74558b515b2374e1a69f1eb560cf9c95f0570b869b",
+          "log": 40,
+          "borrower": "0x2a8cc127c6fe35f8577daf8d0979acbf24cb7b7a",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "2106240259208944857521",
+          "collateral_raw": "974453705709094880",
+          "debt_usd": 2110.45,
+          "collateral_usd": 2254.7,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722853739,
+          "tx": "0x79e0c2bd45f14b659ecb98a5ed9e26109a25a09965f340fcddb9434635724acb",
+          "log": 21,
+          "borrower": "0x2734e50f3d956ea8c0689945ebd7bf03e8ab01cf",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "2032098622",
+          "collateral_raw": "940366478871758504",
+          "debt_usd": 2036.16,
+          "collateral_usd": 2175.83,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722854231,
+          "tx": "0x2d0b73f5f87ed923732da3e665bbce78dfd7199e609283b54f239d05264a711e",
+          "log": 190,
+          "borrower": "0x824818cee1ecf9e28cf18a1bee9e23faf19ff83f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1945238754",
+          "collateral_raw": "905859495974388175",
+          "debt_usd": 1951.07,
+          "collateral_usd": 2095.99,
+          "pair": "WETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722854219,
+          "tx": "0xd80cacb947212912f259856aa571cbad87859b939bd6a872fe319b9cc8eb9dd4",
+          "log": 125,
+          "borrower": "0x5c281d4e9ef3d5ba96e2387cab50374d7429a5b8",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "2650197764",
+          "collateral_raw": "1234772252719190964",
+          "debt_usd": 2655.5,
+          "collateral_usd": 2857.03,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722854255,
+          "tx": "0x779086081b48ae57c868bbccc31ef49df05aa03f2d81892dcbfdf20b86a3ed85",
+          "log": 152,
+          "borrower": "0x769aca9d0e290a0dedc4e465a991e757b09b5ef5",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "2231763759",
+          "collateral_raw": "277937355277099435152",
+          "debt_usd": 2238.46,
+          "collateral_usd": 2451.37,
+          "pair": "LINK / USDT"
+        },
+        {
+          "time": 1722853739,
+          "tx": "0x1e9f75515483d170c5b0dc74558b515b2374e1a69f1eb560cf9c95f0570b869b",
+          "log": 40,
+          "borrower": "0x2a8cc127c6fe35f8577daf8d0979acbf24cb7b7a",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "2106240259208944857521",
+          "collateral_raw": "974453705709094880",
+          "debt_usd": 2110.45,
+          "collateral_usd": 2254.7,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722853739,
+          "tx": "0x79e0c2bd45f14b659ecb98a5ed9e26109a25a09965f340fcddb9434635724acb",
+          "log": 21,
+          "borrower": "0x2734e50f3d956ea8c0689945ebd7bf03e8ab01cf",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "2032098622",
+          "collateral_raw": "940366478871758504",
+          "debt_usd": 2036.16,
+          "collateral_usd": 2175.83,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722854231,
+          "tx": "0x2d0b73f5f87ed923732da3e665bbce78dfd7199e609283b54f239d05264a711e",
+          "log": 190,
+          "borrower": "0x824818cee1ecf9e28cf18a1bee9e23faf19ff83f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "1945238754",
+          "collateral_raw": "905859495974388175",
+          "debt_usd": 1951.07,
+          "collateral_usd": 2095.99,
+          "pair": "WETH / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 11,
+      "events": 13,
+      "borrowers": 13,
+      "debt_usd": 28905.88,
+      "collateral_usd": 31900.53,
+      "debt_priced": 13,
+      "collateral_priced": 13,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722857651,
+          "tx": "0x3078cd344af889e012af2cdf2ca149817b7d4c42ef95f2fb0932f3873b82b813",
+          "log": 79,
+          "borrower": "0x04d1b927140306a481655a1fe97a319915881af9",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "16175277968",
+          "collateral_raw": "2112341988787451381025",
+          "debt_usd": 16191.45,
+          "collateral_usd": 17919.69,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722856907,
+          "tx": "0x895e9b6c30b5e1223dc3b60223ee2c39afbbe2d2307bb4455691c318890c015d",
+          "log": 72,
+          "borrower": "0x74b0ab7c97655d53d62e954772e837b4bc92dfbe",
+          "collateral": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "1795078149549670307406",
+          "collateral_raw": "407983614891140945743",
+          "debt_usd": 1798.67,
+          "collateral_usd": 2015.44,
+          "pair": "UNI / DAI"
+        },
+        {
+          "time": 1722857267,
+          "tx": "0xcb72fc5dd2ed6fcc468c1525e68d75fc7d44ee34c8fb2a7fdeb4b82522239218",
+          "log": 112,
+          "borrower": "0x6c40b85434c4b0e7fe7fd080266a8c501effe3f1",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1693883631",
+          "collateral_raw": "218579716136574018212",
+          "debt_usd": 1695.58,
+          "collateral_usd": 1854.28,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722857663,
+          "tx": "0x28a11a3af8b74021f405711024db3163c7a92d558b491a50c280848eb79e009b",
+          "log": 40,
+          "borrower": "0x147b1ba85c60d53334f9c2c6ab65638f17704457",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1284569653",
+          "collateral_raw": "167752938831846992298",
+          "debt_usd": 1285.85,
+          "collateral_usd": 1423.1,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722857663,
+          "tx": "0x28a11a3af8b74021f405711024db3163c7a92d558b491a50c280848eb79e009b",
+          "log": 15,
+          "borrower": "0x99385de6a9f2c89a2588fcdc87fabfd2486b5d02",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1194243357",
+          "collateral_raw": "155957158375405440621",
+          "debt_usd": 1195.44,
+          "collateral_usd": 1323.04,
+          "pair": "LINK / USDC"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722857651,
+          "tx": "0x3078cd344af889e012af2cdf2ca149817b7d4c42ef95f2fb0932f3873b82b813",
+          "log": 79,
+          "borrower": "0x04d1b927140306a481655a1fe97a319915881af9",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "16175277968",
+          "collateral_raw": "2112341988787451381025",
+          "debt_usd": 16191.45,
+          "collateral_usd": 17919.69,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722856907,
+          "tx": "0x895e9b6c30b5e1223dc3b60223ee2c39afbbe2d2307bb4455691c318890c015d",
+          "log": 72,
+          "borrower": "0x74b0ab7c97655d53d62e954772e837b4bc92dfbe",
+          "collateral": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "1795078149549670307406",
+          "collateral_raw": "407983614891140945743",
+          "debt_usd": 1798.67,
+          "collateral_usd": 2015.44,
+          "pair": "UNI / DAI"
+        },
+        {
+          "time": 1722857267,
+          "tx": "0xcb72fc5dd2ed6fcc468c1525e68d75fc7d44ee34c8fb2a7fdeb4b82522239218",
+          "log": 112,
+          "borrower": "0x6c40b85434c4b0e7fe7fd080266a8c501effe3f1",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1693883631",
+          "collateral_raw": "218579716136574018212",
+          "debt_usd": 1695.58,
+          "collateral_usd": 1854.28,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722857663,
+          "tx": "0x28a11a3af8b74021f405711024db3163c7a92d558b491a50c280848eb79e009b",
+          "log": 40,
+          "borrower": "0x147b1ba85c60d53334f9c2c6ab65638f17704457",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1284569653",
+          "collateral_raw": "167752938831846992298",
+          "debt_usd": 1285.85,
+          "collateral_usd": 1423.1,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722857663,
+          "tx": "0x28a11a3af8b74021f405711024db3163c7a92d558b491a50c280848eb79e009b",
+          "log": 15,
+          "borrower": "0x99385de6a9f2c89a2588fcdc87fabfd2486b5d02",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "1194243357",
+          "collateral_raw": "155957158375405440621",
+          "debt_usd": 1195.44,
+          "collateral_usd": 1323.04,
+          "pair": "LINK / USDC"
+        }
+      ]
+    },
+    {
+      "hour": 12,
+      "events": 26,
+      "borrowers": 26,
+      "debt_usd": 235498.95,
+      "collateral_usd": 253890.53,
+      "debt_priced": 26,
+      "collateral_priced": 26,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722862547,
+          "tx": "0x882ea7bd36bb2157d1043d58c322b738560ff73b80cd68a7b8dfee68fc679ccf",
+          "log": 18,
+          "borrower": "0x35a94b18e7015ef1c45792943ba9b00afbbcb501",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "61747449423",
+          "collateral_raw": "129696341",
+          "debt_usd": 61742.32,
+          "collateral_usd": 66888.29,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722860315,
+          "tx": "0xdf396721d85e6baf68b32ac1186e21c2837925d3617914052aaa3e9b8fd90e05",
+          "log": 27,
+          "borrower": "0x6e415fc6934a7c95f1d75c27e96ea49a0662a61b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "61128636015038769869049",
+          "collateral_raw": "28439822134821783425",
+          "debt_usd": 61102.6,
+          "collateral_usd": 65106.15,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722861239,
+          "tx": "0xbd222e910d41f88008109903831447e0e8b85eed0da6599a7204fe885c901628",
+          "log": 28,
+          "borrower": "0xd2efc72ea0ae33a5a6bb98763cca121922350582",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "29635453683887823444683",
+          "collateral_raw": "62048708",
+          "debt_usd": 29622.83,
+          "collateral_usd": 32000.38,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722861227,
+          "tx": "0xf3aeea500638a18c19deda45045707b58aa91d72c121347a61be43c0dfc21f24",
+          "log": 62,
+          "borrower": "0x8130ed5f79aa83d2db5165eb35bc420b1a48898e",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "27742965332",
+          "collateral_raw": "58088969",
+          "debt_usd": 27740.66,
+          "collateral_usd": 29958.22,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722862547,
+          "tx": "0x21a5c99a6c7a96f831c3f558d1f17dc13ef4fa9963166d17e18dd4da0a3a0dca",
+          "log": 151,
+          "borrower": "0x3eefeab9b102f876856a6879a26b3f62a8b71669",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "9612742644",
+          "collateral_raw": "20190916",
+          "debt_usd": 9611.94,
+          "collateral_usd": 10413.06,
+          "pair": "WBTC / USDC"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722862547,
+          "tx": "0x882ea7bd36bb2157d1043d58c322b738560ff73b80cd68a7b8dfee68fc679ccf",
+          "log": 18,
+          "borrower": "0x35a94b18e7015ef1c45792943ba9b00afbbcb501",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "61747449423",
+          "collateral_raw": "129696341",
+          "debt_usd": 61742.32,
+          "collateral_usd": 66888.29,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722860315,
+          "tx": "0xdf396721d85e6baf68b32ac1186e21c2837925d3617914052aaa3e9b8fd90e05",
+          "log": 27,
+          "borrower": "0x6e415fc6934a7c95f1d75c27e96ea49a0662a61b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "61128636015038769869049",
+          "collateral_raw": "28439822134821783425",
+          "debt_usd": 61102.6,
+          "collateral_usd": 65106.15,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722861239,
+          "tx": "0xbd222e910d41f88008109903831447e0e8b85eed0da6599a7204fe885c901628",
+          "log": 28,
+          "borrower": "0xd2efc72ea0ae33a5a6bb98763cca121922350582",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "29635453683887823444683",
+          "collateral_raw": "62048708",
+          "debt_usd": 29622.83,
+          "collateral_usd": 32000.38,
+          "pair": "WBTC / GHO"
+        },
+        {
+          "time": 1722861227,
+          "tx": "0xf3aeea500638a18c19deda45045707b58aa91d72c121347a61be43c0dfc21f24",
+          "log": 62,
+          "borrower": "0x8130ed5f79aa83d2db5165eb35bc420b1a48898e",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "27742965332",
+          "collateral_raw": "58088969",
+          "debt_usd": 27740.66,
+          "collateral_usd": 29958.22,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722862547,
+          "tx": "0x21a5c99a6c7a96f831c3f558d1f17dc13ef4fa9963166d17e18dd4da0a3a0dca",
+          "log": 151,
+          "borrower": "0x3eefeab9b102f876856a6879a26b3f62a8b71669",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "9612742644",
+          "collateral_raw": "20190916",
+          "debt_usd": 9611.94,
+          "collateral_usd": 10413.06,
+          "pair": "WBTC / USDC"
+        }
+      ]
+    },
+    {
+      "hour": 13,
+      "events": 15,
+      "borrowers": 15,
+      "debt_usd": 161099.27,
+      "collateral_usd": 173349.91,
+      "debt_priced": 15,
+      "collateral_priced": 15,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722864431,
+          "tx": "0xc55b680871c283f3a52436b9eb6ffe370398f239dc1466535cab73ca11601a9a",
+          "log": 80,
+          "borrower": "0x2dfb1c59015bb38d0ace349b8487ccb32d22a8b3",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "78573733001",
+          "collateral_raw": "10249201701088651772692",
+          "debt_usd": 78396.63,
+          "collateral_usd": 85273.36,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722862895,
+          "tx": "0x4e42e6126f4383ce689cabcc5fbe8fc0dafb1b59045b4ff42e2ccbe1c3cee954",
+          "log": 22,
+          "borrower": "0x8b65c76477d356ce11f696afe3ff8d00141a633f",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "20338504177",
+          "collateral_raw": "42719653",
+          "debt_usd": 20292.66,
+          "collateral_usd": 21337.2,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722864539,
+          "tx": "0x199b2683a929281ba29a9e783b70591a12c217e7278231459eb8027dbff42fdc",
+          "log": 64,
+          "borrower": "0xba5b5cc341d71e0c2c07b65bb99586dc558d2138",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "19057906191",
+          "collateral_raw": "9082970925904344833",
+          "debt_usd": 19008.34,
+          "collateral_usd": 20304.35,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722864431,
+          "tx": "0xab56532dccaaee41c8587c778093b8669af93a81289b4a6e57b4c8008064d20b",
+          "log": 42,
+          "borrower": "0xbfe22ca05c5dea819a3807f91dbed25cc6f9422a",
+          "collateral": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "9598997584",
+          "collateral_raw": "131499250974399732517",
+          "debt_usd": 9574.03,
+          "collateral_usd": 10410.8,
+          "pair": "AAVE / USDT"
+        },
+        {
+          "time": 1722864683,
+          "tx": "0x0d9afeb11a6254606dfbaec06f460ad8e00dbe3473bcfc1ace8cee20b90c241c",
+          "log": 49,
+          "borrower": "0x87c20e25b982f7d22d83ea457d36811f0e70cb57",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "7836418296",
+          "collateral_raw": "16460701",
+          "debt_usd": 7816.04,
+          "collateral_usd": 8221.63,
+          "pair": "WBTC / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722864431,
+          "tx": "0xc55b680871c283f3a52436b9eb6ffe370398f239dc1466535cab73ca11601a9a",
+          "log": 80,
+          "borrower": "0x2dfb1c59015bb38d0ace349b8487ccb32d22a8b3",
+          "collateral": "0x514910771af9ca656af840dff83e8264ecf986ca",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "78573733001",
+          "collateral_raw": "10249201701088651772692",
+          "debt_usd": 78396.63,
+          "collateral_usd": 85273.36,
+          "pair": "LINK / USDC"
+        },
+        {
+          "time": 1722862895,
+          "tx": "0x4e42e6126f4383ce689cabcc5fbe8fc0dafb1b59045b4ff42e2ccbe1c3cee954",
+          "log": 22,
+          "borrower": "0x8b65c76477d356ce11f696afe3ff8d00141a633f",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "20338504177",
+          "collateral_raw": "42719653",
+          "debt_usd": 20292.66,
+          "collateral_usd": 21337.2,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722864539,
+          "tx": "0x199b2683a929281ba29a9e783b70591a12c217e7278231459eb8027dbff42fdc",
+          "log": 64,
+          "borrower": "0xba5b5cc341d71e0c2c07b65bb99586dc558d2138",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "19057906191",
+          "collateral_raw": "9082970925904344833",
+          "debt_usd": 19008.34,
+          "collateral_usd": 20304.35,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722864431,
+          "tx": "0xab56532dccaaee41c8587c778093b8669af93a81289b4a6e57b4c8008064d20b",
+          "log": 42,
+          "borrower": "0xbfe22ca05c5dea819a3807f91dbed25cc6f9422a",
+          "collateral": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "9598997584",
+          "collateral_raw": "131499250974399732517",
+          "debt_usd": 9574.03,
+          "collateral_usd": 10410.8,
+          "pair": "AAVE / USDT"
+        },
+        {
+          "time": 1722864683,
+          "tx": "0x0d9afeb11a6254606dfbaec06f460ad8e00dbe3473bcfc1ace8cee20b90c241c",
+          "log": 49,
+          "borrower": "0x87c20e25b982f7d22d83ea457d36811f0e70cb57",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "7836418296",
+          "collateral_raw": "16460701",
+          "debt_usd": 7816.04,
+          "collateral_usd": 8221.63,
+          "pair": "WBTC / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 14,
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [],
+      "top_collateral": []
+    },
+    {
+      "hour": 15,
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [],
+      "top_collateral": []
+    },
+    {
+      "hour": 16,
+      "events": 0,
+      "borrowers": 0,
+      "debt_usd": 0.0,
+      "collateral_usd": 0.0,
+      "debt_priced": 0,
+      "collateral_priced": 0,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [],
+      "top_collateral": []
+    },
+    {
+      "hour": 17,
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 653.16,
+      "collateral_usd": 691.18,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722879251,
+          "tx": "0xb033a03927caafa64122aaf47a35f1339d0fe2204842b998d741f6db283f0031",
+          "log": 444,
+          "borrower": "0x48ec77d9242faef5b05255b631bbfd7770e85e2f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "329696597",
+          "collateral_raw": "140333548724916929",
+          "debt_usd": 329.48,
+          "collateral_usd": 346.32,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722880727,
+          "tx": "0xe9fa999f7eb3887f5f8dd7deaf70572ab0541cd60ac432d0800420a22dcfdd60",
+          "log": 72,
+          "borrower": "0x80aa73c4d0e9a1307265fdc68a2612cb81aa6c24",
+          "collateral": "0xbe9895146f7af43049ca1c1ae358b0541ea49704",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "323897389",
+          "collateral_raw": "129839042977229283",
+          "debt_usd": 323.68,
+          "collateral_usd": 344.86,
+          "pair": "cbETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722879251,
+          "tx": "0xb033a03927caafa64122aaf47a35f1339d0fe2204842b998d741f6db283f0031",
+          "log": 444,
+          "borrower": "0x48ec77d9242faef5b05255b631bbfd7770e85e2f",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "329696597",
+          "collateral_raw": "140333548724916929",
+          "debt_usd": 329.48,
+          "collateral_usd": 346.32,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722880727,
+          "tx": "0xe9fa999f7eb3887f5f8dd7deaf70572ab0541cd60ac432d0800420a22dcfdd60",
+          "log": 72,
+          "borrower": "0x80aa73c4d0e9a1307265fdc68a2612cb81aa6c24",
+          "collateral": "0xbe9895146f7af43049ca1c1ae358b0541ea49704",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "323897389",
+          "collateral_raw": "129839042977229283",
+          "debt_usd": 323.68,
+          "collateral_usd": 344.86,
+          "pair": "cbETH / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 18,
+      "events": 12,
+      "borrowers": 12,
+      "debt_usd": 3586.26,
+      "collateral_usd": 3832.86,
+      "debt_priced": 12,
+      "collateral_priced": 12,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722883151,
+          "tx": "0xffdd434aac7719c1840dafe8dd8ed5fa5a23aa57c176619864391603c2f6e6a9",
+          "log": 17,
+          "borrower": "0xdbbcad58d2db04aae2ed1ee41adf438e11e283ff",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt_raw": "165599997469917184",
+          "collateral_raw": "148541458015184474",
+          "debt_usd": 409.42,
+          "collateral_usd": 430.58,
+          "pair": "wstETH / WETH"
+        },
+        {
+          "time": 1722882203,
+          "tx": "0xb5468cf22331e4b0a448b1a50d69de0b19e0751a19758efd99c30d42dec93ffc",
+          "log": 405,
+          "borrower": "0x07c4e9ff4d7dd0c3f2ad422800b9bee95125315b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "394273370",
+          "collateral_raw": "168970275380503742",
+          "debt_usd": 394.16,
+          "collateral_usd": 417.76,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722883403,
+          "tx": "0x22fbe81e222790425615f29020945233cbaf63fa16ed89730ac445c377fd4523",
+          "log": 102,
+          "borrower": "0x890e0ca73ec07dd6b3219b998ab7f4e421870ead",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "393756985",
+          "collateral_raw": "767674",
+          "debt_usd": 393.64,
+          "collateral_usd": 420.39,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722883151,
+          "tx": "0xffdd434aac7719c1840dafe8dd8ed5fa5a23aa57c176619864391603c2f6e6a9",
+          "log": 33,
+          "borrower": "0x3815ccc4582b3fc7311d8a4cea523ded5630cea9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "388132435",
+          "collateral_raw": "168284946495546483",
+          "debt_usd": 388.02,
+          "collateral_usd": 416.06,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722883991,
+          "tx": "0x1634a8e6413941d4673d6354780769a71d18e2971f2e1934b1ff86f077a9760e",
+          "log": 190,
+          "borrower": "0xa277a25413a50badfbc84af2520104b1003651a7",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "363368726",
+          "collateral_raw": "135951069050413875",
+          "debt_usd": 362.44,
+          "collateral_usd": 394.08,
+          "pair": "wstETH / PYUSD"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722883151,
+          "tx": "0xffdd434aac7719c1840dafe8dd8ed5fa5a23aa57c176619864391603c2f6e6a9",
+          "log": 17,
+          "borrower": "0xdbbcad58d2db04aae2ed1ee41adf438e11e283ff",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt_raw": "165599997469917184",
+          "collateral_raw": "148541458015184474",
+          "debt_usd": 409.42,
+          "collateral_usd": 430.58,
+          "pair": "wstETH / WETH"
+        },
+        {
+          "time": 1722883403,
+          "tx": "0x22fbe81e222790425615f29020945233cbaf63fa16ed89730ac445c377fd4523",
+          "log": 102,
+          "borrower": "0x890e0ca73ec07dd6b3219b998ab7f4e421870ead",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "393756985",
+          "collateral_raw": "767674",
+          "debt_usd": 393.64,
+          "collateral_usd": 420.39,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722882203,
+          "tx": "0xb5468cf22331e4b0a448b1a50d69de0b19e0751a19758efd99c30d42dec93ffc",
+          "log": 405,
+          "borrower": "0x07c4e9ff4d7dd0c3f2ad422800b9bee95125315b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "394273370",
+          "collateral_raw": "168970275380503742",
+          "debt_usd": 394.16,
+          "collateral_usd": 417.76,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722883151,
+          "tx": "0xffdd434aac7719c1840dafe8dd8ed5fa5a23aa57c176619864391603c2f6e6a9",
+          "log": 33,
+          "borrower": "0x3815ccc4582b3fc7311d8a4cea523ded5630cea9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "388132435",
+          "collateral_raw": "168284946495546483",
+          "debt_usd": 388.02,
+          "collateral_usd": 416.06,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722883991,
+          "tx": "0x1634a8e6413941d4673d6354780769a71d18e2971f2e1934b1ff86f077a9760e",
+          "log": 190,
+          "borrower": "0xa277a25413a50badfbc84af2520104b1003651a7",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "363368726",
+          "collateral_raw": "135951069050413875",
+          "debt_usd": 362.44,
+          "collateral_usd": 394.08,
+          "pair": "wstETH / PYUSD"
+        }
+      ]
+    },
+    {
+      "hour": 19,
+      "events": 7,
+      "borrowers": 7,
+      "debt_usd": 1605.01,
+      "collateral_usd": 1689.08,
+      "debt_priced": 7,
+      "collateral_priced": 7,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722885455,
+          "tx": "0x2f2fef3126bfcdc7a28db22e72d91afa3d4fef1366ddefa9a864a77fb2412222",
+          "log": 426,
+          "borrower": "0x4e5031150f1de0df2aa2c6d43dcb6a2b5992b210",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "294427799",
+          "collateral_raw": "582507",
+          "debt_usd": 293.1,
+          "collateral_usd": 309.86,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722885635,
+          "tx": "0x452f4c1e0d46a32e1c6d0d69deacf506647ec1dbca5cc9251e5eb82caff117c7",
+          "log": 123,
+          "borrower": "0x953ef149ca90fa1e3518c56178cba0346d8047bf",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "263864678411195645952",
+          "collateral_raw": "116164043029742363",
+          "debt_usd": 263.74,
+          "collateral_usd": 276.98,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722884759,
+          "tx": "0x2929bb6e08805feed8b4819de43f91d1b72b51346c477dcb77917b9b331cdc2b",
+          "log": 461,
+          "borrower": "0xa1f148473729ed78854f0f0da03e20a071a29de8",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "254113849",
+          "collateral_raw": "111103331969169706",
+          "debt_usd": 252.97,
+          "collateral_usd": 264.92,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722887231,
+          "tx": "0xc953dc93bf565c19e9e4a7ee258b7d1bc9fa88c1876cfc4d74c5b4287a2ed906",
+          "log": 267,
+          "borrower": "0x94b36fe4816106c8bbd93ef95bcb75ef0871fe2c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "244343864815459749618",
+          "collateral_raw": "106814038055280807",
+          "debt_usd": 243.23,
+          "collateral_usd": 254.69,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722887051,
+          "tx": "0x0e427b0d0187d58e2bb6ec1e0fbca1bf7f1737a160e81d9c1c768b02d40c96b7",
+          "log": 561,
+          "borrower": "0x87a858b45e305d82543b6d40598e0a3816bbe6d8",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "204026585",
+          "collateral_raw": "89206390548480878",
+          "debt_usd": 203.84,
+          "collateral_usd": 212.71,
+          "pair": "WETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722885455,
+          "tx": "0x2f2fef3126bfcdc7a28db22e72d91afa3d4fef1366ddefa9a864a77fb2412222",
+          "log": 426,
+          "borrower": "0x4e5031150f1de0df2aa2c6d43dcb6a2b5992b210",
+          "collateral": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "294427799",
+          "collateral_raw": "582507",
+          "debt_usd": 293.1,
+          "collateral_usd": 309.86,
+          "pair": "WBTC / USDC"
+        },
+        {
+          "time": 1722885635,
+          "tx": "0x452f4c1e0d46a32e1c6d0d69deacf506647ec1dbca5cc9251e5eb82caff117c7",
+          "log": 123,
+          "borrower": "0x953ef149ca90fa1e3518c56178cba0346d8047bf",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "263864678411195645952",
+          "collateral_raw": "116164043029742363",
+          "debt_usd": 263.74,
+          "collateral_usd": 276.98,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722884759,
+          "tx": "0x2929bb6e08805feed8b4819de43f91d1b72b51346c477dcb77917b9b331cdc2b",
+          "log": 461,
+          "borrower": "0xa1f148473729ed78854f0f0da03e20a071a29de8",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "254113849",
+          "collateral_raw": "111103331969169706",
+          "debt_usd": 252.97,
+          "collateral_usd": 264.92,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722887231,
+          "tx": "0xc953dc93bf565c19e9e4a7ee258b7d1bc9fa88c1876cfc4d74c5b4287a2ed906",
+          "log": 267,
+          "borrower": "0x94b36fe4816106c8bbd93ef95bcb75ef0871fe2c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "244343864815459749618",
+          "collateral_raw": "106814038055280807",
+          "debt_usd": 243.23,
+          "collateral_usd": 254.69,
+          "pair": "WETH / DAI"
+        },
+        {
+          "time": 1722887051,
+          "tx": "0x0e427b0d0187d58e2bb6ec1e0fbca1bf7f1737a160e81d9c1c768b02d40c96b7",
+          "log": 561,
+          "borrower": "0x87a858b45e305d82543b6d40598e0a3816bbe6d8",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "204026585",
+          "collateral_raw": "89206390548480878",
+          "debt_usd": 203.84,
+          "collateral_usd": 212.71,
+          "pair": "WETH / USDT"
+        }
+      ]
+    },
+    {
+      "hour": 20,
+      "events": 16,
+      "borrowers": 16,
+      "debt_usd": 2260.19,
+      "collateral_usd": 2341.96,
+      "debt_priced": 16,
+      "collateral_priced": 16,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722889151,
+          "tx": "0x32a2fedee5fd69ead66d490cb8c41e4feb0c1725d4317d37c277f71c3bca277d",
+          "log": 242,
+          "borrower": "0x99aeccb2f673eb06268529472e9e77206c61d140",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "225855202",
+          "collateral_raw": "97710953513562801",
+          "debt_usd": 226.53,
+          "collateral_usd": 234.4,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722891347,
+          "tx": "0x8cf6f6b95b4781ee818dc94d2a6cfb45dd8582040bca903c239aa001b56eb379",
+          "log": 87,
+          "borrower": "0xdbbcad58d2db04aae2ed1ee41adf438e11e283ff",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "199176704744753415904",
+          "collateral_raw": "73848890649216449",
+          "debt_usd": 199.97,
+          "collateral_usd": 208.15,
+          "pair": "wstETH / DAI"
+        },
+        {
+          "time": 1722889091,
+          "tx": "0x8486e90636b52428b812e32982d8cc6a204904e0468e39fd0308da2c58dacf89",
+          "log": 296,
+          "borrower": "0xb463f16584fbf77abe819ef535491b35904e6c6d",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "173672673",
+          "collateral_raw": "75135406790759654",
+          "debt_usd": 174.19,
+          "collateral_usd": 180.25,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722890471,
+          "tx": "0x9636b2b6fc454768b64c72283169415a7c9a536f630bf5df0d1a5fc2103a1e30",
+          "log": 321,
+          "borrower": "0x1cc2845d8a6ac20ee4989a9678cef2adde5c2a44",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "166042187",
+          "collateral_raw": "71944964644971985",
+          "debt_usd": 166.87,
+          "collateral_usd": 172.59,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722890795,
+          "tx": "0x244e2f07862afac03ac9338a1b24cdecc8b4892d3e0e2a3546053248ca042b63",
+          "log": 295,
+          "borrower": "0xd179f5724cb2016ab50cc689cac74e9d97827e86",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "157374841",
+          "collateral_raw": "67685506913396165",
+          "debt_usd": 157.85,
+          "collateral_usd": 162.37,
+          "pair": "WETH / USDC"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722889151,
+          "tx": "0x32a2fedee5fd69ead66d490cb8c41e4feb0c1725d4317d37c277f71c3bca277d",
+          "log": 242,
+          "borrower": "0x99aeccb2f673eb06268529472e9e77206c61d140",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "225855202",
+          "collateral_raw": "97710953513562801",
+          "debt_usd": 226.53,
+          "collateral_usd": 234.4,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722891347,
+          "tx": "0x8cf6f6b95b4781ee818dc94d2a6cfb45dd8582040bca903c239aa001b56eb379",
+          "log": 87,
+          "borrower": "0xdbbcad58d2db04aae2ed1ee41adf438e11e283ff",
+          "collateral": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0",
+          "debt": "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "debt_raw": "199176704744753415904",
+          "collateral_raw": "73848890649216449",
+          "debt_usd": 199.97,
+          "collateral_usd": 208.15,
+          "pair": "wstETH / DAI"
+        },
+        {
+          "time": 1722889091,
+          "tx": "0x8486e90636b52428b812e32982d8cc6a204904e0468e39fd0308da2c58dacf89",
+          "log": 296,
+          "borrower": "0xb463f16584fbf77abe819ef535491b35904e6c6d",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "173672673",
+          "collateral_raw": "75135406790759654",
+          "debt_usd": 174.19,
+          "collateral_usd": 180.25,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722890471,
+          "tx": "0x9636b2b6fc454768b64c72283169415a7c9a536f630bf5df0d1a5fc2103a1e30",
+          "log": 321,
+          "borrower": "0x1cc2845d8a6ac20ee4989a9678cef2adde5c2a44",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "166042187",
+          "collateral_raw": "71944964644971985",
+          "debt_usd": 166.87,
+          "collateral_usd": 172.59,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722890795,
+          "tx": "0x244e2f07862afac03ac9338a1b24cdecc8b4892d3e0e2a3546053248ca042b63",
+          "log": 295,
+          "borrower": "0xd179f5724cb2016ab50cc689cac74e9d97827e86",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "157374841",
+          "collateral_raw": "67685506913396165",
+          "debt_usd": 157.85,
+          "collateral_usd": 162.37,
+          "pair": "WETH / USDC"
+        }
+      ]
+    },
+    {
+      "hour": 21,
+      "events": 8,
+      "borrowers": 7,
+      "debt_usd": 714.44,
+      "collateral_usd": 744.0,
+      "debt_priced": 8,
+      "collateral_priced": 8,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722894179,
+          "tx": "0x2248642bcec4ef43875e08737b6f12264bce00721aae41834ea6b8a4517f1e6c",
+          "log": 179,
+          "borrower": "0x3815ccc4582b3fc7311d8a4cea523ded5630cea9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "133895418810701185024",
+          "collateral_raw": "57572090753391890",
+          "debt_usd": 134.56,
+          "collateral_usd": 139.7,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722894179,
+          "tx": "0x2248642bcec4ef43875e08737b6f12264bce00721aae41834ea6b8a4517f1e6c",
+          "log": 164,
+          "borrower": "0x3815ccc4582b3fc7311d8a4cea523ded5630cea9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+          "debt_raw": "123131624386262466560",
+          "collateral_raw": "52915471983053650",
+          "debt_usd": 123.75,
+          "collateral_usd": 128.4,
+          "pair": "WETH / LUSD"
+        },
+        {
+          "time": 1722893879,
+          "tx": "0x3c1b279fbc4ba91520f5fa452f00f5b9f3934de25a4c2297a3de791dd0451204",
+          "log": 259,
+          "borrower": "0x54eb9abc93a53ff69e895a9379ef84ddb7596dab",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "117789177",
+          "collateral_raw": "50300038924015472",
+          "debt_usd": 118.38,
+          "collateral_usd": 122.06,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722893831,
+          "tx": "0x14b7251f69c1ed28555a04578a786e19c60ae9257a7c39c4c3d1c787eb31d4e8",
+          "log": 194,
+          "borrower": "0x7751ef861a16fab5bf14ce08b2ceecbf066c8af7",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "102478333",
+          "collateral_raw": "43764419626706812",
+          "debt_usd": 102.56,
+          "collateral_usd": 106.2,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722894299,
+          "tx": "0x4d7a49cdc44fe37b7e8c735fa1a0869b48da2130971096d34276fe6b18b39724",
+          "log": 152,
+          "borrower": "0xf0ae24046492af6e544418ff0e5a9ae61d3824de",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "92679544",
+          "collateral_raw": "39851970204213609",
+          "debt_usd": 92.76,
+          "collateral_usd": 96.7,
+          "pair": "WETH / USDC"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722894179,
+          "tx": "0x2248642bcec4ef43875e08737b6f12264bce00721aae41834ea6b8a4517f1e6c",
+          "log": 179,
+          "borrower": "0x3815ccc4582b3fc7311d8a4cea523ded5630cea9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "133895418810701185024",
+          "collateral_raw": "57572090753391890",
+          "debt_usd": 134.56,
+          "collateral_usd": 139.7,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722894179,
+          "tx": "0x2248642bcec4ef43875e08737b6f12264bce00721aae41834ea6b8a4517f1e6c",
+          "log": 164,
+          "borrower": "0x3815ccc4582b3fc7311d8a4cea523ded5630cea9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+          "debt_raw": "123131624386262466560",
+          "collateral_raw": "52915471983053650",
+          "debt_usd": 123.75,
+          "collateral_usd": 128.4,
+          "pair": "WETH / LUSD"
+        },
+        {
+          "time": 1722893879,
+          "tx": "0x3c1b279fbc4ba91520f5fa452f00f5b9f3934de25a4c2297a3de791dd0451204",
+          "log": 259,
+          "borrower": "0x54eb9abc93a53ff69e895a9379ef84ddb7596dab",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "117789177",
+          "collateral_raw": "50300038924015472",
+          "debt_usd": 118.38,
+          "collateral_usd": 122.06,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722893831,
+          "tx": "0x14b7251f69c1ed28555a04578a786e19c60ae9257a7c39c4c3d1c787eb31d4e8",
+          "log": 194,
+          "borrower": "0x7751ef861a16fab5bf14ce08b2ceecbf066c8af7",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "102478333",
+          "collateral_raw": "43764419626706812",
+          "debt_usd": 102.56,
+          "collateral_usd": 106.2,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722894299,
+          "tx": "0x4d7a49cdc44fe37b7e8c735fa1a0869b48da2130971096d34276fe6b18b39724",
+          "log": 152,
+          "borrower": "0xf0ae24046492af6e544418ff0e5a9ae61d3824de",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "92679544",
+          "collateral_raw": "39851970204213609",
+          "debt_usd": 92.76,
+          "collateral_usd": 96.7,
+          "pair": "WETH / USDC"
+        }
+      ]
+    },
+    {
+      "hour": 22,
+      "events": 9,
+      "borrowers": 9,
+      "debt_usd": 632.93,
+      "collateral_usd": 660.37,
+      "debt_priced": 9,
+      "collateral_priced": 9,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722896027,
+          "tx": "0x9e4e29a6de1883a90e1c1e0642ce24ea5d9d765d989ba89193e17612a12e7a47",
+          "log": 195,
+          "borrower": "0xb9b223207f181466294d67e5fe467bcc3efca7ee",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+          "debt_raw": "96817985666490040320",
+          "collateral_raw": "41610518009511483",
+          "debt_usd": 96.8,
+          "collateral_usd": 101.15,
+          "pair": "WETH / USDe"
+        },
+        {
+          "time": 1722895451,
+          "tx": "0x9e965a89e9c32ee8a2bf56d5b8d65b21e5da7565c3f3fab926c2d29c4fc90484",
+          "log": 281,
+          "borrower": "0xc2d0e199236cf0720a3714c34274224ad5884dc2",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "82502440",
+          "collateral_raw": "35491111513992102",
+          "debt_usd": 82.5,
+          "collateral_usd": 86.28,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722898775,
+          "tx": "0x5312ec11ce75f67b34722d0e455b95a752edfc85ce300377d129a251dfd33e17",
+          "log": 302,
+          "borrower": "0x103ac82daf13da683f6251dc0c5008198fb2a402",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "78737151365922947072",
+          "collateral_raw": "33705520829315379",
+          "debt_usd": 78.74,
+          "collateral_usd": 81.94,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722896279,
+          "tx": "0x8090ca4dfff3ae155b5fa5333d89f1459faa074b3601d8cbffa306b2b5c4a20e",
+          "log": 253,
+          "borrower": "0xc97010493f630fd70216e079b0c7794de40ed50b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "78603833",
+          "collateral_raw": "33829797772218594",
+          "debt_usd": 78.56,
+          "collateral_usd": 82.24,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722896303,
+          "tx": "0xe378f02313e8d8c39486da4be349fa256509ba2917503f1f99cbface19afc2fb",
+          "log": 126,
+          "borrower": "0xd4b9b86c5eb459d51944d0d192dcbcd61c8f50cf",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "76523950",
+          "collateral_raw": "32934650314461981",
+          "debt_usd": 76.48,
+          "collateral_usd": 80.06,
+          "pair": "WETH / USDC"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722896027,
+          "tx": "0x9e4e29a6de1883a90e1c1e0642ce24ea5d9d765d989ba89193e17612a12e7a47",
+          "log": 195,
+          "borrower": "0xb9b223207f181466294d67e5fe467bcc3efca7ee",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+          "debt_raw": "96817985666490040320",
+          "collateral_raw": "41610518009511483",
+          "debt_usd": 96.8,
+          "collateral_usd": 101.15,
+          "pair": "WETH / USDe"
+        },
+        {
+          "time": 1722895451,
+          "tx": "0x9e965a89e9c32ee8a2bf56d5b8d65b21e5da7565c3f3fab926c2d29c4fc90484",
+          "log": 281,
+          "borrower": "0xc2d0e199236cf0720a3714c34274224ad5884dc2",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "82502440",
+          "collateral_raw": "35491111513992102",
+          "debt_usd": 82.5,
+          "collateral_usd": 86.28,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722896279,
+          "tx": "0x8090ca4dfff3ae155b5fa5333d89f1459faa074b3601d8cbffa306b2b5c4a20e",
+          "log": 253,
+          "borrower": "0xc97010493f630fd70216e079b0c7794de40ed50b",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "78603833",
+          "collateral_raw": "33829797772218594",
+          "debt_usd": 78.56,
+          "collateral_usd": 82.24,
+          "pair": "WETH / USDC"
+        },
+        {
+          "time": 1722898775,
+          "tx": "0x5312ec11ce75f67b34722d0e455b95a752edfc85ce300377d129a251dfd33e17",
+          "log": 302,
+          "borrower": "0x103ac82daf13da683f6251dc0c5008198fb2a402",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "78737151365922947072",
+          "collateral_raw": "33705520829315379",
+          "debt_usd": 78.74,
+          "collateral_usd": 81.94,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722896303,
+          "tx": "0xe378f02313e8d8c39486da4be349fa256509ba2917503f1f99cbface19afc2fb",
+          "log": 126,
+          "borrower": "0xd4b9b86c5eb459d51944d0d192dcbcd61c8f50cf",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "debt_raw": "76523950",
+          "collateral_raw": "32934650314461981",
+          "debt_usd": 76.48,
+          "collateral_usd": 80.06,
+          "pair": "WETH / USDC"
+        }
+      ]
+    },
+    {
+      "hour": 23,
+      "events": 11,
+      "borrowers": 10,
+      "debt_usd": 764.08,
+      "collateral_usd": 804.47,
+      "debt_priced": 11,
+      "collateral_priced": 11,
+      "reference_usd": 0.0,
+      "reference_collateral_usd": 0.0,
+      "top": [
+        {
+          "time": 1722902135,
+          "tx": "0x449d82097176ab91024551471af8e27e1466f71b32868c8ce90226050dcd78bd",
+          "log": 49,
+          "borrower": "0xac128339fabe9a26628221b9fba1532d4eb9b8ba",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "106126625",
+          "collateral_raw": "45863942843540462",
+          "debt_usd": 106.23,
+          "collateral_usd": 112.33,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722902123,
+          "tx": "0x3eaa033b3c59ec4aff8249e50ef08cdf0956bbd184da06ae2d7bf666cc141588",
+          "log": 164,
+          "borrower": "0xaaaad377630a7ce6dfb4cc5318f0399c611de179",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "105505458588657684343",
+          "collateral_raw": "45596187000387016",
+          "debt_usd": 105.5,
+          "collateral_usd": 111.68,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722902123,
+          "tx": "0x3eaa033b3c59ec4aff8249e50ef08cdf0956bbd184da06ae2d7bf666cc141588",
+          "log": 201,
+          "borrower": "0x749581301425ed34e7ba16d323c2ae0f506d4f47",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "100368159688961550563",
+          "collateral_raw": "43376005746820962",
+          "debt_usd": 100.36,
+          "collateral_usd": 106.24,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722900227,
+          "tx": "0x984a0a24fe3783a16446c8b371d4ac8b116faceb2988aa1e99c08a539204377e",
+          "log": 333,
+          "borrower": "0x94b36fe4816106c8bbd93ef95bcb75ef0871fe2c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "80475759",
+          "collateral_raw": "34454725673781531",
+          "debt_usd": 80.48,
+          "collateral_usd": 84.39,
+          "pair": "WETH / PYUSD"
+        },
+        {
+          "time": 1722902123,
+          "tx": "0x3eaa033b3c59ec4aff8249e50ef08cdf0956bbd184da06ae2d7bf666cc141588",
+          "log": 181,
+          "borrower": "0x5487b9034998ceaddaf182027e3eb6bf19aef0a9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "59020899",
+          "collateral_raw": "25506616631880778",
+          "debt_usd": 59.08,
+          "collateral_usd": 62.47,
+          "pair": "WETH / USDT"
+        }
+      ],
+      "top_collateral": [
+        {
+          "time": 1722902135,
+          "tx": "0x449d82097176ab91024551471af8e27e1466f71b32868c8ce90226050dcd78bd",
+          "log": 49,
+          "borrower": "0xac128339fabe9a26628221b9fba1532d4eb9b8ba",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "106126625",
+          "collateral_raw": "45863942843540462",
+          "debt_usd": 106.23,
+          "collateral_usd": 112.33,
+          "pair": "WETH / USDT"
+        },
+        {
+          "time": 1722902123,
+          "tx": "0x3eaa033b3c59ec4aff8249e50ef08cdf0956bbd184da06ae2d7bf666cc141588",
+          "log": 164,
+          "borrower": "0xaaaad377630a7ce6dfb4cc5318f0399c611de179",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "105505458588657684343",
+          "collateral_raw": "45596187000387016",
+          "debt_usd": 105.5,
+          "collateral_usd": 111.68,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722902123,
+          "tx": "0x3eaa033b3c59ec4aff8249e50ef08cdf0956bbd184da06ae2d7bf666cc141588",
+          "log": 201,
+          "borrower": "0x749581301425ed34e7ba16d323c2ae0f506d4f47",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "debt_raw": "100368159688961550563",
+          "collateral_raw": "43376005746820962",
+          "debt_usd": 100.36,
+          "collateral_usd": 106.24,
+          "pair": "WETH / GHO"
+        },
+        {
+          "time": 1722900227,
+          "tx": "0x984a0a24fe3783a16446c8b371d4ac8b116faceb2988aa1e99c08a539204377e",
+          "log": 333,
+          "borrower": "0x94b36fe4816106c8bbd93ef95bcb75ef0871fe2c",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+          "debt_raw": "80475759",
+          "collateral_raw": "34454725673781531",
+          "debt_usd": 80.48,
+          "collateral_usd": 84.39,
+          "pair": "WETH / PYUSD"
+        },
+        {
+          "time": 1722902123,
+          "tx": "0x3eaa033b3c59ec4aff8249e50ef08cdf0956bbd184da06ae2d7bf666cc141588",
+          "log": 181,
+          "borrower": "0x5487b9034998ceaddaf182027e3eb6bf19aef0a9",
+          "collateral": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "debt": "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          "debt_raw": "59020899",
+          "collateral_raw": "25506616631880778",
+          "debt_usd": 59.08,
+          "collateral_usd": 62.47,
+          "pair": "WETH / USDT"
+        }
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 456,
+      "borrowers": 324,
+      "debt_usd": 49187993.72,
+      "collateral_usd": 55385289.37,
+      "debt_priced": 456,
+      "collateral_priced": 456,
+      "label": "WETH / USDC"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 424,
+      "borrowers": 343,
+      "debt_usd": 44882378.96,
+      "collateral_usd": 49894066.74,
+      "debt_priced": 424,
+      "collateral_priced": 424,
+      "label": "WETH / USDT"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 104,
+      "borrowers": 58,
+      "debt_usd": 27069524.99,
+      "collateral_usd": 30131571.33,
+      "debt_priced": 104,
+      "collateral_priced": 104,
+      "label": "wstETH / USDT"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 92,
+      "borrowers": 46,
+      "debt_usd": 26848242.35,
+      "collateral_usd": 30269723.54,
+      "debt_priced": 92,
+      "collateral_priced": 92,
+      "label": "wstETH / USDC"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 67,
+      "borrowers": 48,
+      "debt_usd": 18655231.17,
+      "collateral_usd": 20889014.1,
+      "debt_priced": 67,
+      "collateral_priced": 67,
+      "label": "WETH / DAI"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+      "events": 10,
+      "borrowers": 8,
+      "debt_usd": 13442148.4,
+      "collateral_usd": 14591487.3,
+      "debt_priced": 10,
+      "collateral_priced": 10,
+      "label": "WETH / WBTC"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 96,
+      "borrowers": 91,
+      "debt_usd": 10253145.23,
+      "collateral_usd": 11193663.45,
+      "debt_priced": 96,
+      "collateral_priced": 96,
+      "label": "WBTC / USDT"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 85,
+      "borrowers": 82,
+      "debt_usd": 6677805.51,
+      "collateral_usd": 7227944.07,
+      "debt_priced": 85,
+      "collateral_priced": 85,
+      "label": "WBTC / USDC"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+      "events": 4,
+      "borrowers": 4,
+      "debt_usd": 2810041.74,
+      "collateral_usd": 3081617.01,
+      "debt_priced": 4,
+      "collateral_priced": 4,
+      "label": "WETH / USDe"
+    },
+    {
+      "group": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 15,
+      "borrowers": 6,
+      "debt_usd": 2612976.51,
+      "collateral_usd": 2920592.54,
+      "debt_priced": 15,
+      "collateral_priced": 15,
+      "label": "AAVE / USDC"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 16,
+      "borrowers": 12,
+      "debt_usd": 2569284.87,
+      "collateral_usd": 2761836.31,
+      "debt_priced": 16,
+      "collateral_priced": 16,
+      "label": "WBTC / GHO"
+    },
+    {
+      "group": "0x514910771af9ca656af840dff83e8264ecf986ca / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 68,
+      "borrowers": 59,
+      "debt_usd": 2023048.67,
+      "collateral_usd": 2269939.29,
+      "debt_priced": 68,
+      "collateral_priced": 68,
+      "label": "LINK / USDC"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 27,
+      "borrowers": 21,
+      "debt_usd": 1828016.67,
+      "collateral_usd": 2022405.81,
+      "debt_priced": 27,
+      "collateral_priced": 27,
+      "label": "wstETH / GHO"
+    },
+    {
+      "group": "0x514910771af9ca656af840dff83e8264ecf986ca / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 68,
+      "borrowers": 63,
+      "debt_usd": 1720481.08,
+      "collateral_usd": 1935538.76,
+      "debt_priced": 68,
+      "collateral_priced": 68,
+      "label": "LINK / USDT"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 1460165.55,
+      "collateral_usd": 1649326.9,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "wstETH / WBTC"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 51,
+      "borrowers": 42,
+      "debt_usd": 1326810.85,
+      "collateral_usd": 1445434.99,
+      "debt_priced": 51,
+      "collateral_priced": 51,
+      "label": "WETH / GHO"
+    },
+    {
+      "group": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 / 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 1137605.84,
+      "collateral_usd": 1030282.16,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "USDC / WETH"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+      "events": 3,
+      "borrowers": 3,
+      "debt_usd": 836038.0,
+      "collateral_usd": 963784.73,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "label": "wstETH / USDe"
+    },
+    {
+      "group": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 683313.69,
+      "collateral_usd": 755332.03,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "weETH / USDT"
+    },
+    {
+      "group": "0xdac17f958d2ee523a2206206994597c13d831ec7 / 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 568798.9,
+      "collateral_usd": 524948.94,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "USDT / WETH"
+    },
+    {
+      "group": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 3,
+      "borrowers": 3,
+      "debt_usd": 561510.72,
+      "collateral_usd": 686896.67,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "label": "UNI / USDC"
+    },
+    {
+      "group": "0xbe9895146f7af43049ca1c1ae358b0541ea49704 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 5,
+      "borrowers": 4,
+      "debt_usd": 477014.04,
+      "collateral_usd": 516659.91,
+      "debt_priced": 5,
+      "collateral_priced": 5,
+      "label": "cbETH / USDC"
+    },
+    {
+      "group": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 467677.45,
+      "collateral_usd": 484860.56,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "USDC / USDT"
+    },
+    {
+      "group": "0xae78736cd615f374d3085123a210448e74fc6393 / 0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 450754.31,
+      "collateral_usd": 512410.71,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "rETH / WBTC"
+    },
+    {
+      "group": "0xdac17f958d2ee523a2206206994597c13d831ec7 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 14,
+      "borrowers": 13,
+      "debt_usd": 429190.17,
+      "collateral_usd": 446572.37,
+      "debt_priced": 14,
+      "collateral_priced": 14,
+      "label": "USDT / USDT"
+    },
+    {
+      "group": "0xa35b1b31ce002fbf2058d22f30f95d405200a15b / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 425854.83,
+      "collateral_usd": 470986.73,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "ETHx / GHO"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x514910771af9ca656af840dff83e8264ecf986ca",
+      "events": 5,
+      "borrowers": 1,
+      "debt_usd": 410967.33,
+      "collateral_usd": 438722.03,
+      "debt_priced": 5,
+      "collateral_priced": 5,
+      "label": "WETH / LINK"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 16,
+      "borrowers": 14,
+      "debt_usd": 399517.18,
+      "collateral_usd": 443121.48,
+      "debt_priced": 16,
+      "collateral_priced": 16,
+      "label": "wstETH / DAI"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "events": 3,
+      "borrowers": 3,
+      "debt_usd": 311516.32,
+      "collateral_usd": 337130.26,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "label": "wstETH / WETH"
+    },
+    {
+      "group": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 14,
+      "borrowers": 14,
+      "debt_usd": 310080.21,
+      "collateral_usd": 342038.55,
+      "debt_priced": 14,
+      "collateral_priced": 14,
+      "label": "AAVE / USDT"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+      "events": 17,
+      "borrowers": 15,
+      "debt_usd": 286127.6,
+      "collateral_usd": 316509.68,
+      "debt_priced": 17,
+      "collateral_priced": 17,
+      "label": "WETH / PYUSD"
+    },
+    {
+      "group": "0xdac17f958d2ee523a2206206994597c13d831ec7 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 279725.18,
+      "collateral_usd": 291136.72,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "USDT / USDC"
+    },
+    {
+      "group": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 17,
+      "borrowers": 15,
+      "debt_usd": 268354.89,
+      "collateral_usd": 278015.67,
+      "debt_priced": 17,
+      "collateral_priced": 17,
+      "label": "USDC / USDC"
+    },
+    {
+      "group": "0x514910771af9ca656af840dff83e8264ecf986ca / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 19,
+      "borrowers": 17,
+      "debt_usd": 240156.63,
+      "collateral_usd": 264159.33,
+      "debt_priced": 19,
+      "collateral_priced": 19,
+      "label": "LINK / DAI"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+      "events": 5,
+      "borrowers": 5,
+      "debt_usd": 188112.29,
+      "collateral_usd": 201842.77,
+      "debt_priced": 5,
+      "collateral_priced": 5,
+      "label": "WBTC / PYUSD"
+    },
+    {
+      "group": "0xae78736cd615f374d3085123a210448e74fc6393 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 12,
+      "borrowers": 11,
+      "debt_usd": 185054.94,
+      "collateral_usd": 215252.82,
+      "debt_priced": 12,
+      "collateral_priced": 12,
+      "label": "rETH / USDC"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 7,
+      "borrowers": 6,
+      "debt_usd": 147563.4,
+      "collateral_usd": 161690.0,
+      "debt_priced": 7,
+      "collateral_priced": 7,
+      "label": "WBTC / DAI"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 109530.83,
+      "collateral_usd": 115664.36,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "WBTC / LUSD"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "events": 16,
+      "borrowers": 13,
+      "debt_usd": 85586.51,
+      "collateral_usd": 89437.9,
+      "debt_priced": 16,
+      "collateral_priced": 16,
+      "label": "WETH / WETH"
+    },
+    {
+      "group": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 4,
+      "borrowers": 4,
+      "debt_usd": 73357.56,
+      "collateral_usd": 76132.51,
+      "debt_priced": 4,
+      "collateral_priced": 4,
+      "label": "USDC / GHO"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+      "events": 3,
+      "borrowers": 2,
+      "debt_usd": 65864.81,
+      "collateral_usd": 72984.04,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "label": "wstETH / LUSD"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 49336.99,
+      "collateral_usd": 52108.08,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "WBTC / USDe"
+    },
+    {
+      "group": "0xf1c9acdc66974dfb6decb12aa385b9cd01190e38 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 44648.62,
+      "collateral_usd": 49229.84,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "osETH / GHO"
+    },
+    {
+      "group": "0x5a98fcbea516cf06857215779fd812ca3bef1b32 / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 4,
+      "borrowers": 3,
+      "debt_usd": 38834.1,
+      "collateral_usd": 43578.88,
+      "debt_priced": 4,
+      "collateral_priced": 4,
+      "label": "LDO / DAI"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+      "events": 4,
+      "borrowers": 2,
+      "debt_usd": 38007.55,
+      "collateral_usd": 40231.18,
+      "debt_priced": 4,
+      "collateral_priced": 4,
+      "label": "WETH / LUSD"
+    },
+    {
+      "group": "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 3,
+      "borrowers": 3,
+      "debt_usd": 23134.68,
+      "collateral_usd": 27139.56,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "label": "MKR / USDT"
+    },
+    {
+      "group": "0xae78736cd615f374d3085123a210448e74fc6393 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 5,
+      "borrowers": 5,
+      "debt_usd": 23055.14,
+      "collateral_usd": 25911.86,
+      "debt_priced": 5,
+      "collateral_priced": 5,
+      "label": "rETH / USDT"
+    },
+    {
+      "group": "0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 22815.38,
+      "collateral_usd": 26703.25,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "weETH / USDC"
+    },
+    {
+      "group": "0xae78736cd615f374d3085123a210448e74fc6393 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 19566.26,
+      "collateral_usd": 22410.64,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "rETH / GHO"
+    },
+    {
+      "group": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 6,
+      "borrowers": 4,
+      "debt_usd": 19525.98,
+      "collateral_usd": 22268.68,
+      "debt_priced": 6,
+      "collateral_priced": 6,
+      "label": "UNI / USDT"
+    },
+    {
+      "group": "0x5a98fcbea516cf06857215779fd812ca3bef1b32 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 3,
+      "borrowers": 3,
+      "debt_usd": 18818.68,
+      "collateral_usd": 21520.51,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "label": "LDO / USDC"
+    },
+    {
+      "group": "0x111111111117dc0aa78b770fa6a738034120c302 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 16414.0,
+      "collateral_usd": 19078.77,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "1INCH / USDC"
+    },
+    {
+      "group": "0xbe9895146f7af43049ca1c1ae358b0541ea49704 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 16055.91,
+      "collateral_usd": 18287.86,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "cbETH / USDT"
+    },
+    {
+      "group": "0x6b175474e89094c44da98b954eedeac495271d0f / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 14764.36,
+      "collateral_usd": 15354.94,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "DAI / DAI"
+    },
+    {
+      "group": "0xbe9895146f7af43049ca1c1ae358b0541ea49704 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 11378.68,
+      "collateral_usd": 13069.29,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "cbETH / GHO"
+    },
+    {
+      "group": "0xae78736cd615f374d3085123a210448e74fc6393 / 0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 10862.9,
+      "collateral_usd": 12794.72,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "rETH / LUSD"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0x853d955acef822db058eb8505911ed77f175b99e",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 10127.1,
+      "collateral_usd": 10614.13,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "wstETH / FRAX"
+    },
+    {
+      "group": "0x5a98fcbea516cf06857215779fd812ca3bef1b32 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 9,
+      "borrowers": 9,
+      "debt_usd": 9098.32,
+      "collateral_usd": 9913.8,
+      "debt_priced": 9,
+      "collateral_priced": 9,
+      "label": "LDO / USDT"
+    },
+    {
+      "group": "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9 / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 7911.07,
+      "collateral_usd": 8569.68,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "AAVE / GHO"
+    },
+    {
+      "group": "0x514910771af9ca656af840dff83e8264ecf986ca / 0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 4941.06,
+      "collateral_usd": 5298.21,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "LINK / GHO"
+    },
+    {
+      "group": "0x514910771af9ca656af840dff83e8264ecf986ca / 0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+      "events": 3,
+      "borrowers": 1,
+      "debt_usd": 4863.73,
+      "collateral_usd": 5275.95,
+      "debt_priced": 3,
+      "collateral_priced": 3,
+      "label": "LINK / LUSD"
+    },
+    {
+      "group": "0xc18360217d8f7ab5e7c516566761ea12ce7f9d72 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 2996.41,
+      "collateral_usd": 3389.6,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "ENS / USDT"
+    },
+    {
+      "group": "0xc011a73ee8576fb46f5e1c5751ca3b9fe0af2a6f / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 2854.52,
+      "collateral_usd": 3119.23,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "SNX / DAI"
+    },
+    {
+      "group": "0xae78736cd615f374d3085123a210448e74fc6393 / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 2,
+      "borrowers": 1,
+      "debt_usd": 2742.13,
+      "collateral_usd": 3033.1,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "rETH / DAI"
+    },
+    {
+      "group": "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 2662.94,
+      "collateral_usd": 2929.71,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "MKR / USDC"
+    },
+    {
+      "group": "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984 / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 1835.2,
+      "collateral_usd": 2054.95,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "UNI / DAI"
+    },
+    {
+      "group": "0xc18360217d8f7ab5e7c516566761ea12ce7f9d72 / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 1757.15,
+      "collateral_usd": 1905.87,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "ENS / USDC"
+    },
+    {
+      "group": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2 / 0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 1382.54,
+      "collateral_usd": 1495.23,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "WETH / crvUSD"
+    },
+    {
+      "group": "0xc011a73ee8576fb46f5e1c5751ca3b9fe0af2a6f / 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 1223.69,
+      "collateral_usd": 1344.22,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "SNX / USDC"
+    },
+    {
+      "group": "0xbe9895146f7af43049ca1c1ae358b0541ea49704 / 0x6b175474e89094c44da98b954eedeac495271d0f",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 1217.91,
+      "collateral_usd": 1317.4,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "cbETH / DAI"
+    },
+    {
+      "group": "0xc011a73ee8576fb46f5e1c5751ca3b9fe0af2a6f / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 2,
+      "borrowers": 2,
+      "debt_usd": 591.03,
+      "collateral_usd": 649.75,
+      "debt_priced": 2,
+      "collateral_priced": 2,
+      "label": "SNX / USDT"
+    },
+    {
+      "group": "0x111111111117dc0aa78b770fa6a738034120c302 / 0xdac17f958d2ee523a2206206994597c13d831ec7",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 454.29,
+      "collateral_usd": 491.53,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "1INCH / USDT"
+    },
+    {
+      "group": "0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0 / 0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 362.44,
+      "collateral_usd": 394.08,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "wstETH / PYUSD"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0xf939e0a03fb07f59a73314e73794be0e57ac1b4e",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 119.56,
+      "collateral_usd": 123.71,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "WBTC / crvUSD"
+    },
+    {
+      "group": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599 / 0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 36.74,
+      "collateral_usd": 38.4,
+      "debt_priced": 1,
+      "collateral_priced": 1,
+      "label": "WBTC / WBTC"
+    }
+  ],
+  "borrowers": [
+    {
+      "group": "0xac4eba4667eeddb8ec0cf2db062168c4cc07597f",
+      "events": 24,
+      "borrowers": 1,
+      "debt_usd": 20452648.75,
+      "collateral_usd": 23456075.54,
+      "debt_priced": 24,
+      "collateral_priced": 24
+    },
+    {
+      "group": "0x99e881e9e89152b0add27c367f0761f0fbe5ddc3",
+      "events": 4,
+      "borrowers": 1,
+      "debt_usd": 14979572.45,
+      "collateral_usd": 16717612.34,
+      "debt_priced": 4,
+      "collateral_priced": 4
+    },
+    {
+      "group": "0x1111567e0954e74f6ba7c4732d534e75b81dc42e",
+      "events": 3,
+      "borrowers": 1,
+      "debt_usd": 12701991.06,
+      "collateral_usd": 13774282.96,
+      "debt_priced": 3,
+      "collateral_priced": 3
+    },
+    {
+      "group": "0x790c9422839fd93a3a4e31e531f96cc87f397c00",
+      "events": 20,
+      "borrowers": 1,
+      "debt_usd": 10331979.29,
+      "collateral_usd": 11425082.08,
+      "debt_priced": 20,
+      "collateral_priced": 20
+    },
+    {
+      "group": "0x66466428990e0f42a4c54f64bee0db6bf2336de5",
+      "events": 7,
+      "borrowers": 1,
+      "debt_usd": 9907933.59,
+      "collateral_usd": 11112676.27,
+      "debt_priced": 7,
+      "collateral_priced": 7
+    },
+    {
+      "group": "0x0b5a6a15b975fd35f0b301748c8dabd35b50d8c5",
+      "events": 11,
+      "borrowers": 1,
+      "debt_usd": 7634943.28,
+      "collateral_usd": 8583486.4,
+      "debt_priced": 11,
+      "collateral_priced": 11
+    },
+    {
+      "group": "0x5de64f9503064344db3202d95ceb73c420dccd57",
+      "events": 14,
+      "borrowers": 1,
+      "debt_usd": 7558945.75,
+      "collateral_usd": 8554182.07,
+      "debt_priced": 14,
+      "collateral_priced": 14
+    },
+    {
+      "group": "0x940df59ba33f3387deff3c2400fecf1286fcce4c",
+      "events": 20,
+      "borrowers": 1,
+      "debt_usd": 7385781.1,
+      "collateral_usd": 8311298.94,
+      "debt_priced": 20,
+      "collateral_priced": 20
+    },
+    {
+      "group": "0xf023295ef82692afcfc5c5b44e0351be21752735",
+      "events": 1,
+      "borrowers": 1,
+      "debt_usd": 6145614.85,
+      "collateral_usd": 6863864.71,
+      "debt_priced": 1,
+      "collateral_priced": 1
+    },
+    {
+      "group": "0xab92fca834aac2afe16cf6a2fc60cc7a864a77a5",
+      "events": 18,
+      "borrowers": 1,
+      "debt_usd": 5022810.2,
+      "collateral_usd": 5517975.82,
+      "debt_priced": 18,
+      "collateral_priced": 18
+    },
+    {
+      "group": "0xdd62bcd02bc105f4ba0fe1db9318785aa5724ec2",
+      "events": 7,
+      "borrowers": 1,
+      "debt_usd": 4941236.78,
+      "collateral_usd": 5497683.34,
+      "debt_priced": 7,
+      "collateral_priced": 7
+    },
+    {
+      "group": "0x4196c40de33062ce03070f058922baa99b28157b",
+      "events": 7,
+      "borrowers": 1,
+      "debt_usd": 4876309.61,
+      "collateral_usd": 5393478.13,
+      "debt_priced": 7,
+      "collateral_priced": 7
+    }
+  ]
+};
+const canvas = document.getElementById("daily");
+const context = canvas.getContext("2d");
+const slider = document.getElementById("day-slider");
+const row = document.getElementById("selected");
+const dollars = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+const counts = new Intl.NumberFormat("en-US");
+const dayFormat = new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+const shortMoney = value => "$" + (value / 1000000).toFixed(1) + "M";
+const amount = value => value === null ? "Price unavailable" : dollars.format(value);
+const shortHour = hour => String(hour).padStart(2,"0") + ":00";
+const paper="#fbfaf7", ink="#142a30", muted="#51646a", grid="#dedfda", point="#66838a", accent="#b74724";
+let active = data.days.length - 1;
+let bounds;
+
+function draw() {
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  context.setTransform(ratio,0,0,ratio,0,0);
+  context.fillStyle = paper;
+  context.fillRect(0,0,width,height);
+  const left = width < 500 ? 47 : 66, right = width-15, top = 43, low = height-78, zero = height-55;
+  const denom = Math.log10(300000000);
+  const x = i => left + i * (right-left) / (data.days.length-1);
+  const y = value => low - Math.log10(Math.max(1,value)) * (low-top) / denom;
+  bounds = {left,right};
+  function line(color,x1,y1,x2,y2,weight=1) {
+    context.strokeStyle=color;
+    context.lineWidth=weight;
+    context.beginPath();
+    context.moveTo(x1,y1);
+    context.lineTo(x2,y2);
+    context.stroke();
+  }
+  function label(value,px,py,{align="left",color=ink,bold=false,size=13}={}) {
+    context.textAlign=align;
+    context.textBaseline="middle";
+    context.font=(bold?"600 ":"") + size + "px Segoe UI, Arial, sans-serif";
+    context.fillStyle=color;
+    context.fillText(value,px,py);
+  }
+  function dot(cx,cy,r,color) {
+    context.fillStyle=color;
+    context.beginPath();
+    context.arc(cx,cy,r,0,Math.PI*2);
+    context.fill();
+  }
+  for (const [value,name] of [[100,"$100"],[10000,"$10K"],[1000000,"$1M"],[100000000,"$100M"]]) {
+    line(grid,left,y(value),right,y(value));
+    label(name,left-8,y(value),{align:"right",color:muted,size:width < 500 ? 10 : 12});
+  }
+  const prior = data.before.debt_usd;
+  line(point,left,y(prior),x(data.days.length-2),y(prior));
+  label(shortMoney(prior) + " in the prior 28 days",left+3,y(prior)-13,{bold:true,size:width < 500 ? 10 : 13});
+  line(grid,left,zero,right,zero);
+  label("No events",left-8,zero,{align:"right",color:muted,size:width < 500 ? 8 : 10});
+  for (const [i,day] of data.days.entries()) {
+    const color=i===data.days.length-1?accent:point;
+    const px=x(i), py=day.debt_usd?y(day.debt_usd):zero;
+    if(day.debt_usd) line(i===active?color:grid,px,low,px,py,i===active?2:1);
+    dot(px,py,i===active?5.5:day.debt_usd?3.5:2,color);
+    if (i===active) {
+      context.strokeStyle=color;
+      context.beginPath();
+      context.arc(px,py,8.5,0,Math.PI*2);
+      context.stroke();
+    }
+  }
+  const finalDay=data.days.at(-1);
+  label(shortMoney(finalDay.debt_usd),right-13,y(finalDay.debt_usd)-3,{align:"right",color:accent,bold:true,size:width < 500 ? 17 : 23});
+  const ticks=width<620?[0,14,28]:[0,7,14,21,28];
+  for (const i of ticks) label(dayFormat.format(new Date(data.days[i].date)),x(i),height-27,{align:i===0?"left":i===28?"right":"center",color:i===28?accent:muted,bold:i===28,size:12});
+}
+
+function selectDay(index) {
+  active = index;
+  slider.value = String(index);
+  const day = data.days[index];
+  const label = dayFormat.format(new Date(day.date));
+  slider.setAttribute("aria-valuetext",label + ", " + amount(day.debt_usd) + " repaid");
+  row.replaceChildren();
+  for (const [tag,content] of [["strong",label+" 2024"],["output",amount(day.debt_usd)+" repaid"],["span",amount(day.collateral_usd)+" collateral seized"],["span",counts.format(day.events)+" liquidation"+(day.events===1?"":"s")]]) {
+    const item=document.createElement(tag);
+    item.textContent=content;
+    row.append(item);
+  }
+  draw();
+}
+
+const hour = document.getElementById("hour"), metric = document.getElementById("metric");
+for (const h of data.hours) {
+  const option=document.createElement("option");
+  option.value=String(h.hour);
+  option.textContent=shortHour(h.hour);
+  hour.append(option);
+}
+hour.value=String(data.hours.reduce((a,b)=>a.debt_usd>b.debt_usd?a:b).hour);
+function displayTransactions() {
+  const h=data.hours[Number(hour.value)], isDebt=metric.value==="debt", key=metric.value+"_usd";
+  document.getElementById("measure").textContent=isDebt?"Debt repaid":"Collateral seized";
+  document.getElementById("hour-total").textContent=amount(h[key])+" across "+counts.format(h.events)+" events";
+  const rows=document.getElementById("events");
+  rows.replaceChildren();
+  for(const event of isDebt?h.top:h.top_collateral) {
+    const tr=rows.insertRow(), link=document.createElement("a");
+    link.href="https://etherscan.io/tx/"+event.tx+"#eventlog";
+    link.textContent=event.tx.slice(0,12)+"… / "+event.log;
+    tr.insertCell().append(link);
+    tr.insertCell().textContent=event.pair;
+    tr.insertCell().textContent=amount(event[key]);
+  }
+  if (!h.events) {
+    const cell=rows.insertRow().insertCell();
+    cell.colSpan=3;
+    cell.textContent="No liquidation events recorded for this hour.";
+  }
+}
+canvas.addEventListener("pointerdown",event=>{
+  const relative=(event.clientX-canvas.getBoundingClientRect().left-bounds.left)/(bounds.right-bounds.left);
+  selectDay(Math.max(0,Math.min(data.days.length-1,Math.round(relative*(data.days.length-1)))));
+});
+slider.addEventListener("input",()=>selectDay(Number(slider.value)));
+for(const select of [hour,metric]) select.addEventListener("change",displayTransactions);
+window.addEventListener("resize",draw);
+selectDay(active);
+displayTransactions();
+</script>
+</html>

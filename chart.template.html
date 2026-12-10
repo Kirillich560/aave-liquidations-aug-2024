@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aave liquidations, day by day</title>
+<style>
+  :root{color-scheme:light;--paper:#fbfaf7;--ink:#142a30;--muted:#51646a;--line:#dedfda;--accent:#b74724;--point:#66838a}
+  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif}
+  main{max-width:1180px;margin:auto;padding:clamp(22px,6vw,64px) clamp(18px,5vw,56px)}
+  h1{font-size:clamp(28px,5.2vw,60px);letter-spacing:-.043em;line-height:1.04;margin:0 0 15px}
+  .labels{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
+  .labels time{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600}
+  canvas{display:block;width:100%;height:clamp(280px,52vw,490px);touch-action:pan-y}
+  .selected{display:flex;flex-flow:row wrap;gap:.45em 1.4em;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums;margin:6px 0 19px}
+  .selected strong{color:var(--ink)}.selected output{font-weight:600;color:var(--accent)}
+  .date-control{display:flex;gap:10px;align-items:center;font-size:.85rem;color:var(--muted)}
+  input[type=range]{width:min(360px,64vw);accent-color:var(--accent);margin:0}
+  details{margin-top:23px;border-top:1px solid var(--line);padding-top:13px}
+  summary{cursor:pointer;width:max-content;font-size:.93rem;font-weight:600;padding:3px}
+  .choices{display:flex;flex-wrap:wrap;gap:.6em 1.4em;margin:15px 0 4px;align-items:center;color:var(--muted);font-size:.87rem}
+  select{font:inherit;background:transparent;color:var(--ink);border:1px solid #9fa9a7;padding:3px}
+  table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left}th:last-child,td:last-child{text-align:right}
+  a{color:var(--accent);text-underline-offset:2px}.scroll{overflow-x:auto}a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+</style>
+<main>
+  <h1>Aave liquidations, day by day</h1>
+  <div class="labels"><span>Debt repaid · USD, log scale</span><time datetime="2024-08-05">8 Jul – 5 Aug 2024 / UTC</time></div>
+  <canvas id="daily" role="img" aria-label="Daily debt repaid in Aave V3 Ethereum Core, July 8 through August 5, 2024. The August 5 amount is $223.2 million. The previous 28 days total $22.3 million."></canvas>
+  <div class="selected" id="selected" aria-live="polite"></div>
+  <label class="date-control">Inspect a day <input type="range" id="day-slider" min="0" max="28" value="28" step="1"></label>
+  <details>
+    <summary>August 5 transaction drilldown</summary>
+    <div class="choices">
+      <label>Hour (UTC) <select id="hour"></select></label>
+      <label>Rank by <select id="metric"><option value="debt">Debt repaid</option><option value="collateral">Collateral seized</option></select></label>
+      <output id="hour-total" aria-live="polite"></output>
+    </div>
+    <div class="scroll"><table><thead><tr><th>Transaction / log</th><th>Collateral / debt</th><th id="measure">Debt repaid</th></tr></thead><tbody id="events"></tbody></table></div>
+  </details>
+</main>
+<script>
+const data = /*DATA*/null;
+const canvas = document.getElementById("daily");
+const context = canvas.getContext("2d");
+const slider = document.getElementById("day-slider");
+const row = document.getElementById("selected");
+const dollars = new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
+const counts = new Intl.NumberFormat("en-US");
+const dayFormat = new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+const shortMoney = value => "$" + (value / 1000000).toFixed(1) + "M";
+const amount = value => value === null ? "Price unavailable" : dollars.format(value);
+const shortHour = hour => String(hour).padStart(2,"0") + ":00";
+const paper="#fbfaf7", ink="#142a30", muted="#51646a", grid="#dedfda", point="#66838a", accent="#b74724";
+let active = data.days.length - 1;
+let bounds;
+
+function draw() {
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  context.setTransform(ratio,0,0,ratio,0,0);
+  context.fillStyle = paper;
+  context.fillRect(0,0,width,height);
+  const left = width < 500 ? 47 : 66, right = width-15, top = 43, low = height-78, zero = height-55;
+  const denom = Math.log10(300000000);
+  const x = i => left + i * (right-left) / (data.days.length-1);
+  const y = value => low - Math.log10(Math.max(1,value)) * (low-top) / denom;
+  bounds = {left,right};
+  function line(color,x1,y1,x2,y2,weight=1) {
+    context.strokeStyle=color;
+    context.lineWidth=weight;
+    context.beginPath();
+    context.moveTo(x1,y1);
+    context.lineTo(x2,y2);
+    context.stroke();
+  }
+  function label(value,px,py,{align="left",color=ink,bold=false,size=13}={}) {
+    context.textAlign=align;
+    context.textBaseline="middle";
+    context.font=(bold?"600 ":"") + size + "px Segoe UI, Arial, sans-serif";
+    context.fillStyle=color;
+    context.fillText(value,px,py);
+  }
+  function dot(cx,cy,r,color) {
+    context.fillStyle=color;
+    context.beginPath();
+    context.arc(cx,cy,r,0,Math.PI*2);
+    context.fill();
+  }
+  for (const [value,name] of [[100,"$100"],[10000,"$10K"],[1000000,"$1M"],[100000000,"$100M"]]) {
+    line(grid,left,y(value),right,y(value));
+    label(name,left-8,y(value),{align:"right",color:muted,size:width < 500 ? 10 : 12});
+  }
+  const prior = data.before.debt_usd;
+  line(point,left,y(prior),x(data.days.length-2),y(prior));
+  label(shortMoney(prior) + " in the prior 28 days",left+3,y(prior)-13,{bold:true,size:width < 500 ? 10 : 13});
+  line(grid,left,zero,right,zero);
+  label("No events",left-8,zero,{align:"right",color:muted,size:width < 500 ? 8 : 10});
+  for (const [i,day] of data.days.entries()) {
+    const color=i===data.days.length-1?accent:point;
+    const px=x(i), py=day.debt_usd?y(day.debt_usd):zero;
+    if(day.debt_usd) line(i===active?color:grid,px,low,px,py,i===active?2:1);
+    dot(px,py,i===active?5.5:day.debt_usd?3.5:2,color);
+    if (i===active) {
+      context.strokeStyle=color;
+      context.beginPath();
+      context.arc(px,py,8.5,0,Math.PI*2);
+      context.stroke();
+    }
+  }
+  const finalDay=data.days.at(-1);
+  label(shortMoney(finalDay.debt_usd),right-13,y(finalDay.debt_usd)-3,{align:"right",color:accent,bold:true,size:width < 500 ? 17 : 23});
+  const ticks=width<620?[0,14,28]:[0,7,14,21,28];
+  for (const i of ticks) label(dayFormat.format(new Date(data.days[i].date)),x(i),height-27,{align:i===0?"left":i===28?"right":"center",color:i===28?accent:muted,bold:i===28,size:12});
+}
+
+function selectDay(index) {
+  active = index;
+  slider.value = String(index);
+  const day = data.days[index];
+  const label = dayFormat.format(new Date(day.date));
+  slider.setAttribute("aria-valuetext",label + ", " + amount(day.debt_usd) + " repaid");
+  row.replaceChildren();
+  for (const [tag,content] of [["strong",label+" 2024"],["output",amount(day.debt_usd)+" repaid"],["span",amount(day.collateral_usd)+" collateral seized"],["span",counts.format(day.events)+" liquidation"+(day.events===1?"":"s")]]) {
+    const item=document.createElement(tag);
+    item.textContent=content;
+    row.append(item);
+  }
+  draw();
+}
+
+const hour = document.getElementById("hour"), metric = document.getElementById("metric");
+for (const h of data.hours) {
+  const option=document.createElement("option");
+  option.value=String(h.hour);
+  option.textContent=shortHour(h.hour);
+  hour.append(option);
+}
+hour.value=String(data.hours.reduce((a,b)=>a.debt_usd>b.debt_usd?a:b).hour);
+function displayTransactions() {
+  const h=data.hours[Number(hour.value)], isDebt=metric.value==="debt", key=metric.value+"_usd";
+  document.getElementById("measure").textContent=isDebt?"Debt repaid":"Collateral seized";
+  document.getElementById("hour-total").textContent=amount(h[key])+" across "+counts.format(h.events)+" events";
+  const rows=document.getElementById("events");
+  rows.replaceChildren();
+  for(const event of isDebt?h.top:h.top_collateral) {
+    const tr=rows.insertRow(), link=document.createElement("a");
+    link.href="https://etherscan.io/tx/"+event.tx+"#eventlog";
+    link.textContent=event.tx.slice(0,12)+"… / "+event.log;
+    tr.insertCell().append(link);
+    tr.insertCell().textContent=event.pair;
+    tr.insertCell().textContent=amount(event[key]);
+  }
+  if (!h.events) {
+    const cell=rows.insertRow().insertCell();
+    cell.colSpan=3;
+    cell.textContent="No liquidation events recorded for this hour.";
+  }
+}
+canvas.addEventListener("pointerdown",event=>{
+  const relative=(event.clientX-canvas.getBoundingClientRect().left-bounds.left)/(bounds.right-bounds.left);
+  selectDay(Math.max(0,Math.min(data.days.length-1,Math.round(relative*(data.days.length-1)))));
+});
+slider.addEventListener("input",()=>selectDay(Number(slider.value)));
+for(const select of [hour,metric]) select.addEventListener("change",displayTransactions);
+window.addEventListener("resize",draw);
+selectDay(active);
+displayTransactions();
+</script>
+</html>
